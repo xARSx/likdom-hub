@@ -11,7 +11,7 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::windows::IconExtWindows;
 use tao::window::{Icon, Theme, WindowBuilder};
 use wry::http::{header::CONTENT_TYPE, Request, Response};
@@ -45,6 +45,33 @@ enum Cmd {
     Save { apps: Value },
     Launch { path: String },
     Open { path: String },
+    /// «Завершить полностью»: путь обязан быть в apps.json, имя процесса из IPC не принимается.
+    Kill { path: String },
+}
+
+mod procs;
+use procs::{kill_target, status_json, target_for, KillReport};
+
+/// Запуск «Завершить полностью» в отдельном потоке: окно не зависает, пока процессы закрываются.
+fn start_kill(base: &Path, path: &str, proxy: &EventLoopProxy<UserEvent>) -> Result<(), String> {
+    let text = std::fs::read_to_string(base.join("apps.json")).map_err(|e| format!("apps.json не читается: {e}"))?;
+    let apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
+    let app = apps
+        .iter()
+        .find(|a| a.get("path").and_then(Value::as_str) == Some(path))
+        .ok_or("такой программы нет в apps.json")?;
+    let target = target_for(app).ok_or("для этой программы нельзя определить процесс")?;
+    if !target.killable {
+        return Err("эту программу Пульт не закрывает принудительно (защищённый процесс)".into());
+    }
+    let proxy = proxy.clone();
+    let path = path.to_owned();
+    std::thread::spawn(move || {
+        let KillReport { found, remaining, denied } = kill_target(&target);
+        let payload = serde_json::json!({ "path": path, "found": found, "remaining": remaining, "denied": denied });
+        let _ = proxy.send_event(UserEvent::Js(format!("window.killDone({payload})")));
+    });
+    Ok(())
 }
 
 /// Папка, где лежит likdom-hub.exe (рядом apps.json и icons/).
@@ -115,6 +142,7 @@ fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
     match path {
         "/" | "/index.html" => (200, "text/html; charset=utf-8", INDEX_HTML.as_bytes().to_vec()),
         "/api/apps" => (200, "application/json; charset=utf-8", apps_json(base)),
+        "/status.json" => (200, "application/json; charset=utf-8", status_json(base)),
         p if p.starts_with("/icons/") => match read_icon(base, &p["/icons/".len()..]) {
             Some(bytes) => (200, "image/png", bytes),
             None => (404, "text/plain", Vec::new()),
@@ -167,7 +195,7 @@ fn open_folder(path: &str) -> io::Result<()> {
         .map(|_| ())
 }
 
-fn handle_ipc(base: &Path, body: &str) -> Option<String> {
+fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Option<String> {
     let cmd: Cmd = match serde_json::from_str(body) {
         Ok(c) => c,
         Err(e) => return Some(format!("Ошибка команды: {e}")),
@@ -176,6 +204,7 @@ fn handle_ipc(base: &Path, body: &str) -> Option<String> {
         Cmd::Save { apps } => save_apps(base, apps).map_err(|e| format!("Не удалось сохранить apps.json: {e}")),
         Cmd::Launch { path } => launch(&path).map_err(|e| format!("Не удалось запустить: {e}")),
         Cmd::Open { path } => open_folder(&path).map_err(|e| format!("Не удалось открыть папку: {e}")),
+        Cmd::Kill { path } => start_kill(base, &path, proxy),
     };
     result.err()
 }
@@ -202,6 +231,7 @@ fn main() -> wry::Result<()> {
 
     let proto_base = base.clone();
     let ipc_base = base.clone();
+    let ipc_proxy = proxy.clone();
     let webview = WebViewBuilder::new_with_web_context(&mut web_context)
         .with_background_color((9, 11, 16, 255))
         .with_custom_protocol("likdom".into(), move |_id, request: Request<Vec<u8>>| {
@@ -217,7 +247,7 @@ fn main() -> wry::Result<()> {
         // Внутри окна можно открыть только сам Пульт — внешние страницы не получат доступ к IPC.
         .with_navigation_handler(|url: String| url.starts_with(ORIGIN))
         .with_ipc_handler(move |request: Request<String>| {
-            if let Some(err) = handle_ipc(&ipc_base, request.body()) {
+            if let Some(err) = handle_ipc(&ipc_base, request.body(), &ipc_proxy) {
                 let js = format!("window.toast({})", serde_json::to_string(&err).unwrap_or_default());
                 let _ = proxy.send_event(UserEvent::Js(js));
             }

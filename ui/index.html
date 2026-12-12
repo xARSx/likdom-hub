@@ -26,18 +26,18 @@ aside{background:rgba(15,18,26,.82);border-right:1px solid var(--line);display:f
 .nav .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{font-size:11.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted);font-variant-numeric:tabular-nums}
 .nav button.on .pill{background:rgba(124,140,255,.22);color:#DDE2FF}
-.foot{margin-top:auto;padding:12px 10px 2px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
+.foot{margin-top:auto;padding:12px 10px 2px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:3px}
 .foot i{font-style:normal;color:var(--em)}
 /* main */
 main{display:flex;flex-direction:column;min-width:0}
-header{display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid var(--line);background:rgba(9,11,16,.55);backdrop-filter:blur(14px)}
-.search{flex:1;min-width:260px;max-width:560px;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px 0 14px;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid var(--line);transition:border-color var(--t),background var(--t),box-shadow var(--t)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid var(--line);background:rgba(9,11,16,.55);backdrop-filter:blur(14px)}
+.search{flex:1 1 100px;min-width:100px;max-width:none;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px 0 14px;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid var(--line);transition:border-color var(--t),background var(--t),box-shadow var(--t)}
 .search:focus-within{border-color:rgba(124,140,255,.5);background:rgba(255,255,255,.06);box-shadow:0 0 0 4px rgba(124,140,255,.12)}
 .search svg{color:var(--dim)}
-.search input{all:unset;flex:1;color:var(--text);font-size:14px}
+.search input{all:unset;flex:1;min-width:0;color:var(--text);font-size:14px}
 .search input::placeholder{color:var(--dim)}
 kbd{white-space:nowrap;font-family:inherit;font-size:11px;color:var(--muted);padding:3px 7px;border-radius:7px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}
-.toggle{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:all var(--t)}
+.toggle{all:unset;box-sizing:border-box;white-space:nowrap;display:flex;align-items:center;gap:9px;height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:all var(--t)}
 .toggle .sw{width:30px;height:18px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;transition:background var(--t)}
 .toggle .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#cfd3de;transition:transform var(--t)}
 .toggle.on{color:var(--em);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.07)}
@@ -50,14 +50,14 @@ kbd{white-space:nowrap;font-family:inherit;font-size:11px;color:var(--muted);pad
 .ghost:hover{background:rgba(255,255,255,.08)}
 .danger{color:var(--red);background:transparent;border:1px solid rgba(248,113,113,.22);font-weight:500}
 .danger:hover{background:rgba(248,113,113,.08)}
-.spacer{flex:1}
+.spacer{display:none}
 .content{flex:1;overflow:auto;padding:20px 22px 28px}
 .content::-webkit-scrollbar,.insp::-webkit-scrollbar{width:10px}
 .content::-webkit-scrollbar-thumb,.insp::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
 .ttl{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
 .ttl h1{font-size:22px;font-weight:650;letter-spacing:-.2px}
 .ttl span{color:var(--dim);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
 .card{position:relative;display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);cursor:pointer;transition:transform var(--t),background var(--t),border-color var(--t),box-shadow var(--t)}
 .card:hover{transform:translateY(-2px);background:rgba(255,255,255,.055);border-color:var(--line2);box-shadow:0 12px 30px rgba(0,0,0,.35)}
 .card.sel{background:linear-gradient(180deg,rgba(124,140,255,.12),rgba(124,140,255,.04));border-color:rgba(124,140,255,.45);box-shadow:0 0 0 1px rgba(124,140,255,.2),0 12px 30px rgba(40,50,140,.25)}
@@ -69,7 +69,19 @@ kbd{white-space:nowrap;font-family:inherit;font-size:11px;color:var(--muted);pad
 .ci p{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;letter-spacing:.2px}
 .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.off{background:rgba(52,211,153,.14);color:var(--em)}
+.bd{display:flex;flex-wrap:wrap;gap:5px}
+.badge{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.off{background:rgba(148,163,184,.14);color:#B9C3D6}
+.run{background:rgba(52,211,153,.16);color:var(--em)}
+.run::before{box-shadow:0 0 0 3px rgba(52,211,153,.22),0 0 8px rgba(52,211,153,.8);animation:beat 2.2s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 3px rgba(52,211,153,.08),0 0 3px rgba(52,211,153,.4)}}
+.card.isrun{border-color:rgba(52,211,153,.30);background:linear-gradient(180deg,rgba(52,211,153,.07),rgba(52,211,153,.015))}
+.card.isrun.sel{border-color:rgba(124,140,255,.45)}
+.lrow{display:flex;gap:8px;margin:6px 0 10px}.lrow .launch{margin:0;flex:1;min-width:0}
+.kill{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 14px;border-radius:12px;cursor:pointer;font-weight:600;font-size:13.5px;white-space:nowrap;color:#FCA5A5;background:rgba(190,60,70,.16);border:1px solid rgba(248,113,113,.38);transition:background var(--t),transform var(--t)}
+.kill:hover{background:rgba(190,60,70,.30)}.kill:active{transform:scale(.98)}
+.kconf{color:#FCA5A5;line-height:1.45;flex-wrap:wrap}
+.kconf .btn.kdo{background:rgba(190,60,70,.35);color:#fff;border:1px solid rgba(248,113,113,.5)}
 .on-{background:rgba(56,189,248,.14);color:var(--sky)}
 .cat{background:rgba(124,140,255,.12);color:#AEB8FF}.cat::before{display:none}
 .play{position:absolute;right:12px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#6E7BFF,#4F8DFF);color:#fff;opacity:0;transform:scale(.85);transition:opacity var(--t),transform var(--t);box-shadow:0 6px 16px rgba(91,140,255,.4);border:0;cursor:pointer}
@@ -118,6 +130,7 @@ textarea:focus,.field input:focus,.field select:focus{border-color:rgba(124,140,
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @media (max-width:1150px){.app{grid-template-columns:200px 1fr 320px}}
+@media (max-width:1500px){.search kbd{display:none}}
 </style></head><body>
 <div class="app">
  <aside>
@@ -130,7 +143,8 @@ textarea:focus,.field input:focus,.field select:focus{border-color:rgba(124,140,
   <header>
    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/></svg>
     <input id="q" placeholder="Поиск: апскейл, pdf, голос…" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
-   <button class="toggle" id="offt"><span class="sw"></span>Только офлайн</button>
+   <button class="toggle" id="runt" title="Показать только запущенные программы"><span class="sw"></span>Запущены<span class="pill" id="runc">0</span></button>
+   <button class="toggle" id="offt" title="Только программы, которым не нужен интернет"><span class="sw"></span>Без интернета</button>
    <div class="spacer"></div>
    <button class="btn primary" id="addb"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
   </header>
@@ -147,7 +161,7 @@ textarea:focus,.field input:focus,.field select:focus{border-color:rgba(124,140,
   <div class="field full"><label>Коротко (одна строка)</label><input id="fs"></div>
   <div class="field full"><label>Зачем эта программа</label><textarea id="fd"></textarea></div>
   <div class="field full"><label>Теги для поиска (через запятую)</label><input id="fk" placeholder="фото, апскейл"></div>
-  <label class="chk field full"><input type="checkbox" id="fo" checked style="width:auto"> Работает без интернета</label>
+  <label class="chk field full"><input type="checkbox" id="fo" checked style="width:auto"> Работает без подключения к интернету</label>
  </div>
  <div class="mfoot"><button class="btn ghost" id="mc">Отмена</button><button class="btn primary" id="ms">Добавить</button></div>
 </div></div>
@@ -160,7 +174,7 @@ const CATS=[["Все",'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect 
 ["Разработка и заметки",'<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>'],
 ["Утилиты",'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.5-3.5a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>'],
 ["Папки и файлы",'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>']];
-let apps=[],cat="Все",q="",offOnly=false,sel=null,confirmDel=false;
+let apps=[],cat="Все",q="",offOnly=false,runOnly=false,sel=null,confirmDel=false,confirmKill=false,st={},stKey="";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const send=o=>window.ipc.postMessage(JSON.stringify(o));
@@ -171,37 +185,65 @@ function icon(a){const h=hue(a.name),l=(a.name.match(/[\p{L}\p{N}]/u)||["?"])[0]
  const mono='<div class="mono" style="background:linear-gradient(135deg,hsl('+h+' 75% 60%),hsl('+((h+50)%360)+' 70% 45%))">'+esc(l)+'</div>';
  return a.icon?'<img src="/icons/'+esc(encodeURIComponent(String(a.icon)))+'" alt="" onerror="this.outerHTML=this.dataset.m" data-m="'+esc(mono)+'">':mono}
 const kws=a=>Array.isArray(a.keywords)?a.keywords.map(String):[];
-const badge=a=>a.offline?'<span class="badge off">Офлайн</span>':'<span class="badge on-">Онлайн</span>';
+const S=a=>st[a.path]||{running:false,count:0,killable:false};
+const inet=a=>a.offline?'<span class="badge off">Без подключения к интернету</span>':'<span class="badge on-">Требуется интернет</span>';
+const runp=a=>{const s=S(a);return s.running?'<span class="badge run" title="Процессов: '+s.count+'">Запущена</span>':''};
+const badge=a=>runp(a)+inet(a);
 function visible(){const w=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
- return apps.map((a,i)=>[a,i]).filter(([a])=>(cat==="Все"||a.category===cat)&&(!offOnly||a.offline)&&
+ return apps.map((a,i)=>[a,i]).filter(([a])=>(cat==="Все"||a.category===cat)&&(!offOnly||a.offline)&&(!runOnly||S(a).running)&&
   w.every(x=>[a.name,a.summary,a.description,a.category,kws(a).join(" ")].join(" ").toLowerCase().includes(x)))
   .sort((x,y)=>x[0].name.localeCompare(y[0].name,"ru"))}
 function renderNav(){ $("nav").innerHTML=CATS.map(([n,svg])=>{const c=n==="Все"?apps.length:apps.filter(a=>a.category===n).length;
   return '<button class="'+(n===cat?"on":"")+'" data-c="'+esc(n)+'"><svg viewBox="0 0 24 24">'+svg+'</svg><span class="nm">'+esc(n)+'</span><span class="pill">'+c+'</span></button>'}).join("");
- $("ftotal").textContent=apps.length+" программ"; $("foff").textContent=apps.filter(a=>a.offline).length+" офлайн"}
+ $("ftotal").textContent=apps.length+" программ"; $("foff").textContent=apps.filter(a=>a.offline).length+" без подключения к интернету";$("runc").textContent=apps.filter(a=>S(a).running).length}
 function renderGrid(){const v=visible();$("h1").textContent=cat;$("cnt").textContent=v.length+" шт.";
- $("grid").innerHTML=v.length?v.map(([a,i])=>'<div class="card'+(i===sel?" sel":"")+'" data-i="'+i+'"><div class="sq">'+icon(a)+'</div><div class="ci"><b>'+esc(a.name)+'</b><p>'+esc(a.summary)+'</p>'+badge(a)+'</div><button class="play" data-p="'+i+'" title="Запустить"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button></div>').join("")
-  :'<div class="empty" style="grid-column:1/-1">Ничего не нашлось. Попробуй другое слово или сними фильтр «Только офлайн».</div>'}
+ $("grid").innerHTML=v.length?v.map(([a,i])=>'<div class="card'+(i===sel?" sel":"")+(S(a).running?" isrun":"")+'" data-i="'+i+'"><div class="sq">'+icon(a)+'</div><div class="ci"><b>'+esc(a.name)+'</b><p>'+esc(a.summary)+'</p><div class="bd">'+badge(a)+'</div></div><button class="play" data-p="'+i+'" title="Запустить"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button></div>').join("")
+  :'<div class="empty" style="grid-column:1/-1">Ничего не нашлось. Попробуй другое слово или сними фильтры «Запущены» и «Без интернета».</div>'}
 function renderInsp(){const el=$("insp");const a=apps[sel];
  if(!a){el.innerHTML='<div class="ph"><div><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M9 12h6M12 9v6"/></svg><div>Выбери программу</div><div style="font-size:12px;margin-top:6px">двойной клик по карточке — сразу запуск</div></div></div>';return}
- el.innerHTML='<div class="ih"><div class="sq">'+icon(a)+'</div><div><h2>'+esc(a.name)+'</h2><div class="tags"><span class="badge cat">'+esc(a.category)+'</span>'+badge(a)+'</div></div></div>'+
- '<button class="btn primary launch" id="run"><svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M7 4.5v15l12.5-7.5z"/></svg>Запустить</button>'+
+ el.innerHTML='<div class="ih"><div class="sq">'+icon(a)+'</div><div><h2>'+esc(a.name)+'</h2><div class="tags" id="tags"><span class="badge cat">'+esc(a.category)+'</span>'+badge(a)+'</div></div></div>'+
+ '<div class="lrow" id="lrow"></div><div class="confirm kconf" id="kconf" style="display:none"></div>'+
  '<div class="row"><button class="btn ghost" id="fold"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Открыть папку</button><button class="btn danger" id="del"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>Удалить</button></div>'+
  (confirmDel?'<div class="confirm">Убрать из списка? Сама программа останется. <button class="btn danger" id="dy">Да</button><button class="btn ghost" id="dn">Нет</button></div>':'')+
  '<div class="sec"><h3>Зачем эта программа</h3><div class="desc">'+esc(a.description||"Описания пока нет.")+'</div>'+(kws(a).length?'<div class="kw">'+kws(a).map(k=>'<span>'+esc(k)+'</span>').join("")+'</div>':'')+'</div>'+
  '<div class="sec"><h3>Заметки и шпаргалка</h3><textarea id="notes" placeholder="Горячие клавиши, нужные настройки, свои подсказки…">'+esc(a.notes||"")+'</textarea><div class="saverow"><button class="btn ghost" id="sn">Сохранить заметку</button><span class="ok" id="okm">✓ Сохранено</span></div></div>'+
- '<div class="sec"><h3>Путь</h3><div class="path"><span>'+esc(a.path)+'</span><button class="icobtn" id="cp" title="Скопировать"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="9" y="9" width="11.5" height="11.5" rx="2.5"/><path d="M15 9V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V13a2 2 0 0 0 2 2H9"/></svg></button></div>'+(a.exists===false?'<div class="warn">⚠ Файл не найден по этому пути</div>':'')+'</div>'}
-function render(){renderNav();renderGrid();renderInsp()}
+ '<div class="sec"><h3>Путь</h3><div class="path"><span>'+esc(a.path)+'</span><button class="icobtn" id="cp" title="Скопировать"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="9" y="9" width="11.5" height="11.5" rx="2.5"/><path d="M15 9V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V13a2 2 0 0 0 2 2H9"/></svg></button></div>'+(a.exists===false?'<div class="warn">⚠ Файл не найден по этому пути</div>':'')+'</div>';updKill()}
+function lrowHTML(a){const s=S(a);
+ return '<button class="btn primary launch" id="run"><svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M7 4.5v15l12.5-7.5z"/></svg>Запустить</button>'+
+  (s.running&&s.killable?'<button class="kill" id="kill" title="Закрыть программу и все её фоновые процессы"><svg viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M6.8 6.9a7.5 7.5 0 1 0 10.4 0"/></svg>Завершить полностью</button>':'')}
+function updKill(){const a=apps[sel];const l=$("lrow");if(!a||!l)return;const s=S(a);
+ if(!(s.running&&s.killable))confirmKill=false;
+ l.innerHTML=lrowHTML(a);const k=$("kconf");
+ if(confirmKill){k.style.display="flex";k.innerHTML='Закрыть «'+esc(a.name)+'» полностью? Несохранённые данные могут пропасть. <button class="btn kdo" id="ky">Завершить</button><button class="btn ghost" id="kn">Отмена</button>'}
+ else{k.style.display="none";k.innerHTML=""}
+ const t=$("tags");if(t)t.innerHTML='<span class="badge cat">'+esc(a.category)+'</span>'+badge(a)}
+function render(){renderNav();renderGrid();renderInsp();updKill()}
 function save(){send({cmd:"save",apps:apps.map(({exists,...r})=>r)})}
-function launch(i){const a=apps[i];if(!a)return;send({cmd:"launch",path:a.path});toast("Запускаю «"+a.name+"»…")}
-function select(i){if(sel!==i){sel=i;confirmDel=false}renderGrid();renderInsp()}
+function launch(i){const a=apps[i];if(!a)return;send({cmd:"launch",path:a.path});toast("Запускаю «"+a.name+"»…");setTimeout(pollStatus,900);setTimeout(pollStatus,2500)}
+function select(i){if(sel!==i){sel=i;confirmDel=false;confirmKill=false}renderGrid();renderInsp();updKill()}
+function applyStatus(){renderNav();
+ document.querySelectorAll("#grid .card").forEach(c=>{const a=apps[+c.dataset.i];if(!a)return;const r=S(a).running;c.classList.toggle("isrun",r);const b=c.querySelector(".bd");if(b)b.innerHTML=badge(a)});
+ if(runOnly)renderGrid();updKill()}
+function pollStatus(){if(document.hidden)return Promise.resolve();
+ return fetch("/status.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{const k=JSON.stringify(d);if(k!==stKey){stKey=k;st=d&&typeof d==="object"?d:{};applyStatus()}}).catch(()=>{})}
+setInterval(pollStatus,2750);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollStatus()});
+window.killDone=r=>{pollStatus();const a=apps.find(x=>x.path===r.path);const n=a?"«"+a.name+"»":"Программа";
+ if(!r.found)toast(n+": процессы не найдены (уже закрыта)");
+ else if(!r.remaining)toast(n+" завершена полностью");
+ else if(r.denied)toast(n+": "+r.denied+" проц. не закрылись — нужны права администратора");
+ else toast(n+": осталось процессов — "+r.remaining+". Попробуй ещё раз")};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;render()}};
 $("grid").onclick=e=>{const p=e.target.closest(".play");if(p){e.stopPropagation();launch(+p.dataset.p);return}const c=e.target.closest(".card");if(c)select(+c.dataset.i)};
 $("grid").ondblclick=e=>{const c=e.target.closest(".card");if(c&&!e.target.closest(".play"))launch(+c.dataset.i)};
 $("q").oninput=e=>{q=e.target.value;renderGrid()};
 $("offt").onclick=()=>{offOnly=!offOnly;$("offt").classList.toggle("on",offOnly);renderGrid()};
+$("runt").onclick=()=>{runOnly=!runOnly;$("runt").classList.toggle("on",runOnly);renderGrid()};
 $("insp").onclick=e=>{const id=(e.target.closest("button")||{}).id;const a=apps[sel];if(!a||!id)return;
  if(id==="run")launch(sel);
+ else if(id==="kill"){confirmKill=true;updKill()}
+ else if(id==="kn"){confirmKill=false;updKill()}
+ else if(id==="ky"){confirmKill=false;send({cmd:"kill",path:a.path});toast("Завершаю «"+a.name+"»…");updKill()}
  else if(id==="fold")send({cmd:"open",path:a.path});
  else if(id==="del"){confirmDel=true;renderInsp()}
  else if(id==="dn"){confirmDel=false;renderInsp()}
@@ -224,5 +266,5 @@ document.addEventListener("keydown",e=>{
  else if(e.key==="Escape"){if($("back").classList.contains("show"))closeAdd();else if(document.activeElement===$("q")){$("q").value="";q="";renderGrid();$("q").blur()}}
  else if(e.key==="Enter"&&document.activeElement===$("q")){const v=visible();if(v.length===1)launch(v[0][1]);else if(v.length)select(v[0][1])}});
 document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea"))e.preventDefault()});
-window.onerror=(m)=>toast("Ошибка интерфейса: "+m);render();fetch("/api/apps").then(r=>r.json()).then(d=>{apps=Array.isArray(d)?d:[];const v=visible();if(v.length)sel=v[0][1];render()}).catch(e=>{toast("Не удалось загрузить apps.json");render()});
+window.onerror=(m)=>toast("Ошибка интерфейса: "+m);render();pollStatus();fetch("/api/apps").then(r=>r.json()).then(d=>{apps=Array.isArray(d)?d:[];const v=visible();if(v.length)sel=v[0][1];render();pollStatus()}).catch(e=>{toast("Не удалось загрузить apps.json");render()});
 </script></body></html>
