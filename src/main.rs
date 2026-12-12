@@ -54,6 +54,7 @@ enum Cmd {
 mod procs;
 mod stats;
 mod sysinfo;
+mod categorize;
 use procs::{kill_target, status_json, target_for, KillReport};
 
 /// Запуск «Завершить полностью» в отдельном потоке: окно не зависает, пока процессы закрываются.
@@ -166,7 +167,10 @@ fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
         "/miners.json" => (200, "application/json; charset=utf-8", sysinfo::miners_json()),
         "/stats.json" => (200, "application/json; charset=utf-8", stats::stats_json()),
         "/installed.json" | "/installed-refresh.json" => {
-            let v = sysinfo::installed_json(path == "/installed-refresh.json");
+            let mut v = sysinfo::installed_json(path == "/installed-refresh.json");
+            if let Some(d) = v.get_mut("data") {
+                categorize::annotate(d);
+            }
             (200, "application/json; charset=utf-8", serde_json::to_vec(&v).unwrap_or_default())
         }
         p if p.starts_with("/icons/") => match read_icon(base, &p["/icons/".len()..]) {
@@ -238,13 +242,14 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
 
 fn main() -> wry::Result<()> {
     let base = base_dir();
+    categorize::first_run(&base);
     sysinfo::start();
     stats::start(base.clone());
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
-        .with_title("Пульт Likdom")
+        .with_title("Панель управления")
         .with_inner_size(LogicalSize::new(1280.0, 800.0))
         .with_min_inner_size(LogicalSize::new(980.0, 600.0))
         .with_maximized(true)
