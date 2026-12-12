@@ -67,8 +67,8 @@ fn start_kill(base: &Path, path: &str, proxy: &EventLoopProxy<UserEvent>) -> Res
     let proxy = proxy.clone();
     let path = path.to_owned();
     std::thread::spawn(move || {
-        let KillReport { found, remaining, denied } = kill_target(&target);
-        let payload = serde_json::json!({ "path": path, "found": found, "remaining": remaining, "denied": denied });
+        let KillReport { found, remaining, denied, elevated, cancelled } = kill_target(&target);
+        let payload = serde_json::json!({ "path": path, "found": found, "remaining": remaining, "denied": denied, "elevated": elevated, "cancelled": cancelled });
         let _ = proxy.send_event(UserEvent::Js(format!("window.killDone({payload})")));
     });
     Ok(())

@@ -45,6 +45,31 @@ extern "system" {
     fn QueryFullProcessImageNameW(process: *mut c_void, flags: u32, name: *mut u16, size: *mut u32) -> i32;
     fn TerminateProcess(process: *mut c_void, code: u32) -> i32;
     fn GetLastError() -> u32;
+    fn WaitForSingleObject(handle: *mut c_void, ms: u32) -> u32;
+}
+
+#[repr(C)]
+struct ShellExecuteInfoW {
+    cb_size: u32,
+    f_mask: u32,
+    hwnd: *mut c_void,
+    lp_verb: *const u16,
+    lp_file: *const u16,
+    lp_parameters: *const u16,
+    lp_directory: *const u16,
+    n_show: i32,
+    h_inst_app: *mut c_void,
+    lp_id_list: *mut c_void,
+    lp_class: *const u16,
+    hkey_class: *mut c_void,
+    dw_hot_key: u32,
+    h_icon: *mut c_void,
+    h_process: *mut c_void,
+}
+
+#[link(name = "shell32")]
+extern "system" {
+    fn ShellExecuteExW(info: *mut ShellExecuteInfoW) -> i32;
 }
 
 #[link(name = "user32")]
@@ -86,6 +111,10 @@ pub struct KillReport {
     pub found: usize,
     pub remaining: usize,
     pub denied: usize,
+    /// Часть процессов закрыта через запрос прав администратора (UAC).
+    pub elevated: bool,
+    /// Пользователь нажал «Нет» в окне UAC.
+    pub cancelled: bool,
 }
 
 struct Proc {
@@ -362,14 +391,62 @@ fn terminate(pid: u32) -> Result<(), u32> {
     }
 }
 
+/// taskkill с правами администратора: аргументы строятся только из чисел (u32) — внедрить команду невозможно.
+pub fn elevated_args(pids: &[u32]) -> String {
+    let mut s = String::from("/F");
+    for pid in pids.iter().filter(|&&p| p != 0 && p != std::process::id()) {
+        s.push_str(&format!(" /PID {pid}"));
+    }
+    s
+}
+
+enum Elevated {
+    Done,
+    Cancelled,
+    Failed,
+}
+
+/// Запускает %SystemRoot%\System32\taskkill.exe /F /PID … от имени администратора (окно UAC) и ждёт до 15 с.
+fn elevated_taskkill(pids: &[u32]) -> Elevated {
+    let args = elevated_args(pids);
+    if args == "/F" {
+        return Elevated::Failed;
+    }
+    let sys = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
+    let w = |s: &str| -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() };
+    let verb = w("runas");
+    let file = w(&format!("{sys}\\System32\\taskkill.exe"));
+    let params = w(&args);
+    // SAFETY: структура обнулена, cbSize верный, строки UTF-16 с нулём живут до конца ожидания; хэндл закрывается.
+    unsafe {
+        let mut info: ShellExecuteInfoW = std::mem::zeroed();
+        info.cb_size = std::mem::size_of::<ShellExecuteInfoW>() as u32;
+        info.f_mask = 0x0000_0040 | 0x0000_0400; // SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI
+        info.lp_verb = verb.as_ptr();
+        info.lp_file = file.as_ptr();
+        info.lp_parameters = params.as_ptr();
+        info.n_show = 0; // SW_HIDE
+        if ShellExecuteExW(&mut info) == 0 {
+            return if GetLastError() == 1223 { Elevated::Cancelled } else { Elevated::Failed };
+        }
+        if !info.h_process.is_null() {
+            WaitForSingleObject(info.h_process, 15_000);
+            CloseHandle(info.h_process);
+        }
+        Elevated::Done
+    }
+}
+
 /// Сначала вежливо (WM_CLOSE окнам), через ~400 мс — TerminateProcess всем оставшимся процессам этой программы.
+/// Если остались процессы, которым не хватило прав, — один запрос прав администратора через taskkill.
 pub fn kill_target(t: &Target) -> KillReport {
+    let none = KillReport { found: 0, remaining: 0, denied: 0, elevated: false, cancelled: false };
     if !t.killable {
-        return KillReport { found: 0, remaining: 0, denied: 0 };
+        return none;
     }
     let pids = matching_pids(&t.matcher, &snapshot());
     if pids.is_empty() {
-        return KillReport { found: 0, remaining: 0, denied: 0 };
+        return none;
     }
     // SAFETY: см. close_cb.
     unsafe {
@@ -391,7 +468,31 @@ pub fn kill_target(t: &Target) -> KillReport {
             break;
         }
     }
-    KillReport { found: pids.len(), remaining: left.len(), denied: if left.is_empty() { 0 } else { denied } }
+    let (mut elevated, mut cancelled) = (false, false);
+    if !left.is_empty() && denied > 0 {
+        match elevated_taskkill(&left) {
+            Elevated::Cancelled => cancelled = true,
+            Elevated::Failed => {}
+            Elevated::Done => {
+                elevated = true;
+                for _ in 0..8 {
+                    left = matching_pids(&t.matcher, &snapshot());
+                    if left.is_empty() {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(150));
+                }
+            }
+        }
+        left = matching_pids(&t.matcher, &snapshot());
+    }
+    KillReport {
+        found: pids.len(),
+        remaining: left.len(),
+        denied: if left.is_empty() { 0 } else { denied },
+        elevated: elevated && left.is_empty(),
+        cancelled,
+    }
 }
 
 #[cfg(test)]
@@ -443,6 +544,14 @@ mod tests {
             let p = a["path"].as_str().unwrap();
             println!("{:32} {:60} {}", a["name"].as_str().unwrap_or(""), format!("{:?}", target_for(a).map(|t| (t.matcher, t.killable))), st[p]);
         }
+    }
+
+    #[test]
+    fn elevated_args_are_numeric_only() {
+        let a = elevated_args(&[1234, 56]);
+        assert_eq!(a, "/F /PID 1234 /PID 56");
+        assert!(a.bytes().all(|b| b.is_ascii_digit() || b" /PIDF".contains(&b)));
+        assert_eq!(elevated_args(&[0, std::process::id()]), "/F");
     }
 
     #[test]

@@ -80,12 +80,20 @@ kbd{white-space:nowrap;font-family:inherit;font-size:11px;color:var(--muted);pad
 .lrow{display:flex;gap:8px;margin:6px 0 10px}.lrow .launch{margin:0;flex:1;min-width:0}
 .kill{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 14px;border-radius:12px;cursor:pointer;font-weight:600;font-size:13.5px;white-space:nowrap;color:#FCA5A5;background:rgba(190,60,70,.16);border:1px solid rgba(248,113,113,.38);transition:background var(--t),transform var(--t)}
 .kill:hover{background:rgba(190,60,70,.30)}.kill:active{transform:scale(.98)}
-.kconf{color:#FCA5A5;line-height:1.45;flex-wrap:wrap}
+.confirm.kconf{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:10px 0 14px;padding:12px 14px;border-radius:12px;background:rgba(190,60,70,.10);border:1px solid rgba(248,113,113,.28);color:#FCA5A5;line-height:1.5}
+.kconf .kacts{display:flex;gap:8px;flex-wrap:wrap}
+.kconf .kacts .btn{height:34px;padding:8px 14px;line-height:1}
 .kconf .btn.kdo{background:rgba(190,60,70,.35);color:#fff;border:1px solid rgba(248,113,113,.5)}
 .on-{background:rgba(56,189,248,.14);color:var(--sky)}
 .cat{background:rgba(124,140,255,.12);color:#AEB8FF}.cat::before{display:none}
 .play{position:absolute;right:12px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#6E7BFF,#4F8DFF);color:#fff;opacity:0;transform:scale(.85);transition:opacity var(--t),transform var(--t);box-shadow:0 6px 16px rgba(91,140,255,.4);border:0;cursor:pointer}
 .play svg{fill:#fff;stroke:none;width:14px;height:14px;margin-left:2px}
+.card.hasx{padding-right:50px}
+.xclose{all:unset;box-sizing:border-box;position:absolute;right:11px;top:10px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line2);cursor:pointer;transition:background var(--t),color var(--t),border-color var(--t)}
+.xclose:hover{color:#fff;background:rgba(190,60,70,.75);border-color:rgba(248,113,113,.6)}
+.xclose:active{transform:scale(.94)}
+.xclose svg{width:14px;height:14px;stroke-width:2.2}
+.xclose.busy{pointer-events:none;opacity:.45}
 .card:hover .play{opacity:1;transform:scale(1)}
 .empty{text-align:center;color:var(--dim);padding:70px 0}
 /* inspector */
@@ -197,7 +205,7 @@ function renderNav(){ $("nav").innerHTML=CATS.map(([n,svg])=>{const c=n==="Вс�
   return '<button class="'+(n===cat?"on":"")+'" data-c="'+esc(n)+'"><svg viewBox="0 0 24 24">'+svg+'</svg><span class="nm">'+esc(n)+'</span><span class="pill">'+c+'</span></button>'}).join("");
  $("ftotal").textContent=apps.length+" программ"; $("foff").textContent=apps.filter(a=>a.offline).length+" без подключения к интернету";$("runc").textContent=apps.filter(a=>S(a).running).length}
 function renderGrid(){const v=visible();$("h1").textContent=cat;$("cnt").textContent=v.length+" шт.";
- $("grid").innerHTML=v.length?v.map(([a,i])=>'<div class="card'+(i===sel?" sel":"")+(S(a).running?" isrun":"")+'" data-i="'+i+'"><div class="sq">'+icon(a)+'</div><div class="ci"><b>'+esc(a.name)+'</b><p>'+esc(a.summary)+'</p><div class="bd">'+badge(a)+'</div></div><button class="play" data-p="'+i+'" title="Запустить"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button></div>').join("")
+ $("grid").innerHTML=v.length?v.map(([a,i])=>'<div class="card'+(i===sel?" sel":"")+((S(a).running)?" isrun":"")+((S(a).running&&S(a).killable)?" hasx":"")+'" data-i="'+i+'"><div class="sq">'+icon(a)+'</div><div class="ci"><b>'+esc(a.name)+'</b><p>'+esc(a.summary)+'</p><div class="bd">'+badge(a)+'</div></div><button class="play" data-p="'+i+'" title="Запустить"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>'+xbtn(a,i)+'</div>').join("")
   :'<div class="empty" style="grid-column:1/-1">Ничего не нашлось. Попробуй другое слово или сними фильтры «Запущены» и «Без интернета».</div>'}
 function renderInsp(){const el=$("insp");const a=apps[sel];
  if(!a){el.innerHTML='<div class="ph"><div><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M9 12h6M12 9v6"/></svg><div>Выбери программу</div><div style="font-size:12px;margin-top:6px">двойной клик по карточке — сразу запуск</div></div></div>';return}
@@ -208,13 +216,16 @@ function renderInsp(){const el=$("insp");const a=apps[sel];
  '<div class="sec"><h3>Зачем эта программа</h3><div class="desc">'+esc(a.description||"Описания пока нет.")+'</div>'+(kws(a).length?'<div class="kw">'+kws(a).map(k=>'<span>'+esc(k)+'</span>').join("")+'</div>':'')+'</div>'+
  '<div class="sec"><h3>Заметки и шпаргалка</h3><textarea id="notes" placeholder="Горячие клавиши, нужные настройки, свои подсказки…">'+esc(a.notes||"")+'</textarea><div class="saverow"><button class="btn ghost" id="sn">Сохранить заметку</button><span class="ok" id="okm">✓ Сохранено</span></div></div>'+
  '<div class="sec"><h3>Путь</h3><div class="path"><span>'+esc(a.path)+'</span><button class="icobtn" id="cp" title="Скопировать"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="9" y="9" width="11.5" height="11.5" rx="2.5"/><path d="M15 9V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V13a2 2 0 0 0 2 2H9"/></svg></button></div>'+(a.exists===false?'<div class="warn">⚠ Файл не найден по этому пути</div>':'')+'</div>';updKill()}
+const XB='<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+function xbtn(a,i){const s=S(a);return s.running&&s.killable?'<button class="xclose" data-x="'+i+'" title="Завершить полностью" aria-label="Завершить полностью">'+XB+'</button>':''}
+function killApp(i){const a=apps[i];if(!a)return;const s=S(a);if(!(s.running&&s.killable))return;send({cmd:"kill",path:a.path});toast("Завершаю «"+a.name+"»…")}
 function lrowHTML(a){const s=S(a);
  return '<button class="btn primary launch" id="run"><svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M7 4.5v15l12.5-7.5z"/></svg>Запустить</button>'+
   (s.running&&s.killable?'<button class="kill" id="kill" title="Закрыть программу и все её фоновые процессы"><svg viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M6.8 6.9a7.5 7.5 0 1 0 10.4 0"/></svg>Завершить полностью</button>':'')}
 function updKill(){const a=apps[sel];const l=$("lrow");if(!a||!l)return;const s=S(a);
  if(!(s.running&&s.killable))confirmKill=false;
  l.innerHTML=lrowHTML(a);const k=$("kconf");
- if(confirmKill){k.style.display="flex";k.innerHTML='Закрыть «'+esc(a.name)+'» полностью? Несохранённые данные могут пропасть. <button class="btn kdo" id="ky">Завершить</button><button class="btn ghost" id="kn">Отмена</button>'}
+ if(confirmKill){k.style.display="flex";k.innerHTML='<div>Закрыть «'+esc(a.name)+'» полностью? Несохранённые данные могут пропасть.</div><div class="kacts"><button class="btn kdo" id="ky">Завершить</button><button class="btn ghost" id="kn">Отмена</button></div>'}
  else{k.style.display="none";k.innerHTML=""}
  const t=$("tags");if(t)t.innerHTML='<span class="badge cat">'+esc(a.category)+'</span>'+badge(a)}
 function render(){renderNav();renderGrid();renderInsp();updKill()}
@@ -222,20 +233,22 @@ function save(){send({cmd:"save",apps:apps.map(({exists,...r})=>r)})}
 function launch(i){const a=apps[i];if(!a)return;send({cmd:"launch",path:a.path});toast("Запускаю «"+a.name+"»…");setTimeout(pollStatus,900);setTimeout(pollStatus,2500)}
 function select(i){if(sel!==i){sel=i;confirmDel=false;confirmKill=false}renderGrid();renderInsp();updKill()}
 function applyStatus(){renderNav();
- document.querySelectorAll("#grid .card").forEach(c=>{const a=apps[+c.dataset.i];if(!a)return;const r=S(a).running;c.classList.toggle("isrun",r);const b=c.querySelector(".bd");if(b)b.innerHTML=badge(a)});
+ document.querySelectorAll("#grid .card").forEach(c=>{const a=apps[+c.dataset.i];if(!a)return;const r=S(a).running;c.classList.toggle("isrun",r);const s=S(a),want=!!(s.running&&s.killable);c.classList.toggle("hasx",want);const xo=c.querySelector(".xclose");if(want&&!xo)c.insertAdjacentHTML("beforeend",xbtn(a,+c.dataset.i));else if(!want&&xo)xo.remove();const b=c.querySelector(".bd");if(b)b.innerHTML=badge(a)});
  if(runOnly)renderGrid();updKill()}
 function pollStatus(){if(document.hidden)return Promise.resolve();
  return fetch("/status.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{const k=JSON.stringify(d);if(k!==stKey){stKey=k;st=d&&typeof d==="object"?d:{};applyStatus()}}).catch(()=>{})}
 setInterval(pollStatus,2750);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollStatus()});
-window.killDone=r=>{pollStatus();const a=apps.find(x=>x.path===r.path);const n=a?"«"+a.name+"»":"Программа";
+window.killDone=r=>{busyX=null;pollStatus();const a=apps.find(x=>x.path===r.path);const n=a?"«"+a.name+"»":"Программа";
  if(!r.found)toast(n+": процессы не найдены (уже закрыта)");
- else if(!r.remaining)toast(n+" завершена полностью");
+ else if(!r.remaining)toast(n+(r.elevated?" завершена полностью (с правами администратора)":" завершена полностью"));
+ else if(r.cancelled)toast("Отменено в окне прав администратора");
  else if(r.denied)toast(n+": "+r.denied+" проц. не закрылись — нужны права администратора");
  else toast(n+": осталось процессов — "+r.remaining+". Попробуй ещё раз")};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;render()}};
-$("grid").onclick=e=>{const p=e.target.closest(".play");if(p){e.stopPropagation();launch(+p.dataset.p);return}const c=e.target.closest(".card");if(c)select(+c.dataset.i)};
-$("grid").ondblclick=e=>{const c=e.target.closest(".card");if(c&&!e.target.closest(".play"))launch(+c.dataset.i)};
+var busyX=null;
+$("grid").onclick=e=>{const x=e.target.closest(".xclose");if(x){e.stopPropagation();e.preventDefault();if(busyX===x.dataset.x)return;busyX=x.dataset.x;x.classList.add("busy");setTimeout(()=>{busyX=null},2500);killApp(+x.dataset.x);return}const p=e.target.closest(".play");if(p){e.stopPropagation();launch(+p.dataset.p);return}const c=e.target.closest(".card");if(c)select(+c.dataset.i)};
+$("grid").ondblclick=e=>{const c=e.target.closest(".card");if(c&&!e.target.closest(".play")&&!e.target.closest(".xclose"))launch(+c.dataset.i)};
 $("q").oninput=e=>{q=e.target.value;renderGrid()};
 $("offt").onclick=()=>{offOnly=!offOnly;$("offt").classList.toggle("on",offOnly);renderGrid()};
 $("runt").onclick=()=>{runOnly=!runOnly;$("runt").classList.toggle("on",runOnly);renderGrid()};
