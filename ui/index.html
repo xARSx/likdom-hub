@@ -2,6 +2,9 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>Пульт Likdom</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var d={theme:"dark",scale:100,cvd:"none",borders:false,read:false,noanim:false};try{var s=JSON.parse(localStorage.getItem("likdom_a11y_v1")||"{}");for(var k in s)d[k]=s[k]}catch(e){}
+var r=document.documentElement;r.setAttribute("data-theme",d.theme);r.setAttribute("data-cvd",d.cvd);r.style.zoom=(d.scale/100);
+if(d.borders)r.classList.add("a-borders");if(d.read)r.classList.add("a-read");if(d.noanim)r.classList.add("a-noanim");window.__a11y=d})();try{var L=localStorage.getItem("likdom_lang")||"ru";r.lang=L;r.dir=L==="fa"?"rtl":"ltr"}catch(e){}</script>
 <style>
 :root{--bg:#090B10;--side:#0F121A;--card:rgba(255,255,255,.035);--card2:#151924;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
 --text:#E8EAF0;--muted:#8B93A7;--dim:#5C6479;--acc:#7C8CFF;--acc2:#5B8CFF;--em:#34D399;--sky:#38BDF8;--red:#F87171;
@@ -95,6 +98,8 @@ kbd{white-space:nowrap;font-family:inherit;font-size:11px;color:var(--muted);pad
 .xclose svg{width:14px;height:14px;stroke-width:2.2}
 .xclose.busy{pointer-events:none;opacity:.45}
 .card:hover .play{opacity:1;transform:scale(1)}
+.card.hasx .play{top:auto;bottom:8px;margin-top:0}
+.card.hasx .xclose{top:8px}
 .empty{text-align:center;color:var(--dim);padding:70px 0}
 /* inspector */
 .insp{border-left:1px solid var(--line);background:rgba(15,18,26,.72);backdrop-filter:blur(18px);overflow:auto;padding:22px}
@@ -137,44 +142,172 @@ textarea:focus,.field input:focus,.field select:focus{border-color:rgba(124,140,
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);z-index:20;background:#1A1F2C;border:1px solid var(--line2);color:var(--text);padding:10px 16px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;transition:all 220ms var(--ease);pointer-events:none;font-size:13px}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+
+/* ---- Вид и доступность ---- */
+.viewbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;margin-top:auto;padding:9px 10px;border-radius:10px;color:var(--muted);cursor:pointer;font-size:13px;border:1px solid var(--line)}
+.viewbtn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.foot{margin-top:10px}
+.vmodal{width:600px;max-height:92vh;overflow:auto}
+.vsec{margin-top:16px}.vsec h3{font-size:11px;letter-spacing:.9px;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{all:unset;box-sizing:border-box;padding:8px 13px;border-radius:10px;border:1px solid var(--line2);color:var(--muted);cursor:pointer;font-size:13px;background:var(--card)}
+.seg button:hover{color:var(--text)}
+.seg button.on{color:#fff;background:linear-gradient(135deg,#6E7BFF,#4F8DFF);border-color:transparent;font-weight:600}
+.vchk{padding:7px 0;font-size:13.5px}
+.vchk input{width:17px;height:17px;accent-color:var(--acc)}
+/* live card */
+.live{padding:13px 14px;border-radius:14px;background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.25)}
+.live h3{display:flex;align-items:center;gap:7px;color:var(--em)}
+.live h3::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--em);box-shadow:0 0 0 3px rgba(52,211,153,.2)}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:4px}
+.lgrid div{min-width:0}.lgrid small{display:block;font-size:11px;color:var(--dim)}.lgrid b{display:block;font-size:13.5px;font-weight:600;color:var(--text);margin-top:1px;overflow-wrap:anywhere}
+.lstate{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.lclose{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:#C7CCD8}
+.lclose b{color:var(--text);font-weight:600}
+.lnote{margin-top:6px;font-size:11px;color:var(--dim);line-height:1.4}
+/* themes: light */
+html[data-theme="light"]{--bg:#F4F6FA;--side:#FFFFFF;--card:#FFFFFF;--card2:#FFFFFF;--line:rgba(15,23,42,.10);--line2:rgba(15,23,42,.18);--text:#161A23;--muted:#4B5568;--dim:#64708A;--acc:#4F5BD5;--em:#0E8A5F;--sky:#0369A1;--red:#C62828;color-scheme:light}
+html[data-theme="light"] body::before{background:radial-gradient(ellipse at 55% 0%,rgba(99,102,241,.10),rgba(56,189,248,.04) 45%,transparent 70%)}
+html[data-theme="light"] aside,html[data-theme="light"] .insp{background:rgba(255,255,255,.9)}
+html[data-theme="light"] header{background:rgba(244,246,250,.8)}
+html[data-theme="light"] .search,html[data-theme="light"] .nav button:hover,html[data-theme="light"] .ghost,html[data-theme="light"] .pill,html[data-theme="light"] .sq,html[data-theme="light"] .viewbtn:hover{background:rgba(15,23,42,.045)}
+html[data-theme="light"] .card:hover{background:#F8F9FC;box-shadow:0 10px 26px rgba(15,23,42,.10)}
+html[data-theme="light"] .card{box-shadow:0 1px 2px rgba(15,23,42,.05)}
+html[data-theme="light"] .nav button.on{color:#1E2A78}
+html[data-theme="light"] .nav button.on .pill{color:#1E2A78}
+html[data-theme="light"] .cat{color:#3B47B8;background:rgba(79,91,213,.10)}
+html[data-theme="light"] .off{color:#475569;background:rgba(100,116,139,.14)}
+html[data-theme="light"] .modal{background:#FFFFFF}
+html[data-theme="light"] textarea,html[data-theme="light"] .field input,html[data-theme="light"] .field select,html[data-theme="light"] .path{background:#F6F7FB;color:var(--text)}
+html[data-theme="light"] .desc,html[data-theme="light"] .lclose{color:#2F3747}
+html[data-theme="light"] .toast{background:#FFFFFF;color:#161A23;box-shadow:0 12px 30px rgba(15,23,42,.18)}
+html[data-theme="light"] .toggle .sw::after{background:#fff}
+html[data-theme="light"] .kill{color:#B42318;background:rgba(220,38,38,.07)}
+html[data-theme="light"] .confirm.kconf{color:#9F1D1D}
+html[data-theme="light"] .kconf .btn.kdo{background:#C62828;color:#fff}
+html[data-theme="light"] kbd{background:#fff}
+/* high contrast dark */
+html[data-theme="hc-dark"]{--bg:#000;--side:#000;--card:#000;--card2:#000;--line:#fff;--line2:#fff;--text:#fff;--muted:#fff;--dim:#E6E6E6;--acc:#FFEB3B;--acc2:#FFEB3B;--em:#00E676;--sky:#00E5FF;--red:#FF6E6E}
+html[data-theme="hc-dark"] body::before{display:none}
+html[data-theme="hc-dark"] aside,html[data-theme="hc-dark"] .insp,html[data-theme="hc-dark"] header{background:#000}
+html[data-theme="hc-dark"] .card,html[data-theme="hc-dark"] .sq,html[data-theme="hc-dark"] .search,html[data-theme="hc-dark"] .toggle,html[data-theme="hc-dark"] .ghost,html[data-theme="hc-dark"] .modal,html[data-theme="hc-dark"] textarea,html[data-theme="hc-dark"] .field input,html[data-theme="hc-dark"] .field select,html[data-theme="hc-dark"] .path,html[data-theme="hc-dark"] .seg button,html[data-theme="hc-dark"] .viewbtn,html[data-theme="hc-dark"] .pill,html[data-theme="hc-dark"] .live,html[data-theme="hc-dark"] .xclose{background:#000;border:2px solid #fff;color:#fff}
+html[data-theme="hc-dark"] .card.sel,html[data-theme="hc-dark"] .card.isrun,html[data-theme="hc-dark"] .nav button.on{border-color:#FFEB3B;box-shadow:none;background:#000}
+html[data-theme="hc-dark"] .nav button.on,html[data-theme="hc-dark"] .nav button.on .pill{color:#FFEB3B}
+html[data-theme="hc-dark"] .primary,html[data-theme="hc-dark"] .play,html[data-theme="hc-dark"] .seg button.on{background:#FFEB3B;color:#000;box-shadow:none}
+html[data-theme="hc-dark"] .primary svg,html[data-theme="hc-dark"] .play svg{fill:#000!important;stroke:#000}
+html[data-theme="hc-dark"] .badge{border:1px solid currentColor}
+html[data-theme="hc-dark"] .cat{color:#FFEB3B;background:#000}
+html[data-theme="hc-dark"] .desc,html[data-theme="hc-dark"] .lclose,html[data-theme="hc-dark"] .toggle{color:#fff}
+html[data-theme="hc-dark"] .danger,html[data-theme="hc-dark"] .kill{color:#FF6E6E;border:2px solid #FF6E6E;background:#000}
+html[data-theme="hc-dark"] .toast{background:#000;border:2px solid #fff;color:#fff}
+html[data-theme="hc-dark"] ::placeholder{color:#CFCFCF}
+/* high contrast light */
+html[data-theme="hc-light"]{--bg:#fff;--side:#fff;--card:#fff;--card2:#fff;--line:#000;--line2:#000;--text:#000;--muted:#000;--dim:#1A1A1A;--acc:#0033CC;--acc2:#0033CC;--em:#006B3C;--sky:#0033CC;--red:#B00020;color-scheme:light}
+html[data-theme="hc-light"] body::before{display:none}
+html[data-theme="hc-light"] aside,html[data-theme="hc-light"] .insp,html[data-theme="hc-light"] header{background:#fff}
+html[data-theme="hc-light"] .card,html[data-theme="hc-light"] .sq,html[data-theme="hc-light"] .search,html[data-theme="hc-light"] .toggle,html[data-theme="hc-light"] .ghost,html[data-theme="hc-light"] .modal,html[data-theme="hc-light"] textarea,html[data-theme="hc-light"] .field input,html[data-theme="hc-light"] .field select,html[data-theme="hc-light"] .path,html[data-theme="hc-light"] .seg button,html[data-theme="hc-light"] .viewbtn,html[data-theme="hc-light"] .pill,html[data-theme="hc-light"] .live,html[data-theme="hc-light"] .xclose{background:#fff;border:2px solid #000;color:#000}
+html[data-theme="hc-light"] .card.sel,html[data-theme="hc-light"] .nav button.on{border-color:#0033CC;box-shadow:none;background:#fff}
+html[data-theme="hc-light"] .nav button.on,html[data-theme="hc-light"] .nav button.on .pill{color:#0033CC}
+html[data-theme="hc-light"] .primary,html[data-theme="hc-light"] .play,html[data-theme="hc-light"] .seg button.on{background:#0033CC;color:#fff;box-shadow:none}
+html[data-theme="hc-light"] .badge{border:1px solid currentColor}
+html[data-theme="hc-light"] .cat{color:#0033CC;background:#fff}
+html[data-theme="hc-light"] .desc,html[data-theme="hc-light"] .lclose{color:#000}
+html[data-theme="hc-light"] .danger,html[data-theme="hc-light"] .kill{color:#B00020;border:2px solid #B00020;background:#fff}
+html[data-theme="hc-light"] .toast{background:#fff;border:2px solid #000;color:#000}
+html[data-theme="hc-light"] .kconf .btn.kdo{background:#B00020;color:#fff}
+/* color vision */
+html[data-cvd="rg"]{--em:#38BDF8;--red:#FB923C}
+html[data-cvd="rg"] .run,html[data-cvd="rg"] .live h3{color:#38BDF8}
+html[data-cvd="rg"] .run::before,html[data-cvd="rg"] .live h3::before{background:#38BDF8}
+html[data-cvd="rg"] .card.isrun{border-color:rgba(56,189,248,.45)}
+html[data-cvd="rg"] .kill,html[data-cvd="rg"] .danger,html[data-cvd="rg"] .warn{color:#FB923C}
+html[data-cvd="rg"] .xclose:hover{background:#C2410C;border-color:#FB923C}
+html[data-cvd="by"]{--em:#2DD4BF;--sky:#E879F9;--acc:#E879F9;--red:#E11D48}
+html[data-cvd="by"] .on-{color:#E879F9;background:rgba(232,121,249,.14)}
+html[data-cvd="mono"] body{filter:grayscale(1)}
+html[data-cvd="mono"] .badge,html[data-cvd="mono"] .card{border:1px solid var(--line2)}
+html[data-cvd="mono"] .run{text-decoration:underline}
+/* extras */
+html.a-borders .card,html.a-borders .btn,html.a-borders .search,html.a-borders .toggle,html.a-borders .sq,html.a-borders .badge,html.a-borders .nav button.on,html.a-borders .live,html.a-borders .path,html.a-borders textarea{border-width:2px;border-color:var(--line2);border-style:solid}
+html.a-borders :focus-visible,html :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+html.a-borders :focus-visible{outline-width:4px}
+html.a-read body,html.a-read .desc,html.a-read .lclose,html.a-read p{line-height:1.8;letter-spacing:.04em;word-spacing:.14em}
+html.a-read .ci b,html.a-read .ci p{letter-spacing:.03em}
+html.a-noanim *,html.a-noanim *::before,html.a-noanim *::after{animation:none!important;transition:none!important}
+
+.setb{height:40px}
+[dir="rtl"] aside{border-right:0;border-left:1px solid var(--line)}
+[dir="rtl"] .insp{border-left:0;border-right:1px solid var(--line)}
+[dir="rtl"] .nav button.on{background:linear-gradient(270deg,rgba(124,140,255,.16),rgba(124,140,255,.04))}
+[dir="rtl"] .play{right:auto;left:12px}
+[dir="rtl"] .play svg{margin-left:0;margin-right:2px}
+[dir="rtl"] .xclose{right:auto;left:11px}
+[dir="rtl"] .card.hasx{padding-right:14px;padding-left:50px}
+[dir="rtl"] .path,[dir="rtl"] input[placeholder*="C:\\"],[dir="rtl"] #fp{direction:ltr;text-align:right}
+[dir="rtl"] .toggle .sw::after{left:auto;right:2px}
+[dir="rtl"] .toggle.on .sw::after{transform:translateX(-12px)}
 @media (max-width:1150px){.app{grid-template-columns:200px 1fr 320px}}
 @media (max-width:1500px){.search kbd{display:none}}
 </style></head><body>
 <div class="app">
  <aside>
-  <div class="brand"><img src="/icons/_brand.png" alt="" onerror="this.style.display='none'"><div><b>Пульт Likdom</b><span>все программы под рукой</span></div></div>
-  <div class="navlabel">Разделы</div>
+  <div class="brand"><img src="/icons/_brand.png" alt="" onerror="this.style.display='none'"><div><b data-i18n="brand">Пульт Likdom</b><span data-i18n="tagline">все программы под рукой</span></div></div>
+  <div class="navlabel" data-i18n="sections">Разделы</div>
   <nav class="nav" id="nav"></nav>
-  <div class="foot"><span id="ftotal"></span><i id="foff"></i></div>
+  <button class="viewbtn" id="viewb"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="settings">Настройки</span></button>
+ <div class="foot"><span id="ftotal"></span><i id="foff"></i></div>
  </aside>
  <main>
   <header>
    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/></svg>
-    <input id="q" placeholder="Поиск: апскейл, pdf, голос…" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
-   <button class="toggle" id="runt" title="Показать только запущенные программы"><span class="sw"></span>Запущены<span class="pill" id="runc">0</span></button>
-   <button class="toggle" id="offt" title="Только программы, которым не нужен интернет"><span class="sw"></span>Без интернета</button>
+    <input id="q" placeholder="Поиск: апскейл, pdf, голос…" data-i18n-ph="search" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+   <button class="toggle" id="runt" title="Показать только запущенные программы" data-i18n-title="runningT"><span class="sw"></span><span data-i18n="runningF">Запущены</span><span class="pill" id="runc">0</span></button>
+   <button class="toggle" id="offt" title="Только программы, которым не нужен интернет" data-i18n-title="noinetT"><span class="sw"></span><span data-i18n="noinetF">Без интернета</span></button>
    <div class="spacer"></div>
-   <button class="btn primary" id="addb"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
+   <button class="btn primary" id="addb"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="add">Добавить</span></button>
+   <button class="btn ghost setb" id="setb" title="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="settings">Настройки</span></button>
   </header>
   <div class="content"><div class="ttl"><h1 id="h1">Все</h1><span id="cnt"></span></div><div class="grid" id="grid"></div></div>
  </main>
  <section class="insp" id="insp"></section>
 </div>
 <div class="back" id="back"><div class="modal">
- <h2>Новая программа</h2><div class="sub">Появится в списке сразу и сохранится в apps.json</div>
+ <h2 data-i18n="newApp">Новая программа</h2><div class="sub" data-i18n="newAppSub">Появится в списке сразу и сохранится в apps.json</div>
  <div class="fg">
-  <div class="field"><label>Название</label><input id="fn"></div>
-  <div class="field"><label>Раздел</label><select id="fc"></select></div>
-  <div class="field full"><label>Путь к .exe или .lnk</label><input id="fp" placeholder="C:\Program Files\…\app.exe"></div>
-  <div class="field full"><label>Коротко (одна строка)</label><input id="fs"></div>
-  <div class="field full"><label>Зачем эта программа</label><textarea id="fd"></textarea></div>
-  <div class="field full"><label>Теги для поиска (через запятую)</label><input id="fk" placeholder="фото, апскейл"></div>
-  <label class="chk field full"><input type="checkbox" id="fo" checked style="width:auto"> Работает без подключения к интернету</label>
+  <div class="field"><label data-i18n="fName">Название</label><input id="fn"></div>
+  <div class="field"><label data-i18n="fCat">Раздел</label><select id="fc"></select></div>
+  <div class="field full"><label data-i18n="fPath">Путь к .exe или .lnk</label><input id="fp" placeholder="C:\Program Files\…\app.exe"></div>
+  <div class="field full"><label data-i18n="fShort">Коротко (одна строка)</label><input id="fs"></div>
+  <div class="field full"><label data-i18n="fWhy">Зачем эта программа</label><textarea id="fd"></textarea></div>
+  <div class="field full"><label data-i18n="fTags">Теги для поиска (через запятую)</label><input id="fk" placeholder="фото, апскейл" data-i18n-ph="fTagsPh"></div>
+  <label class="chk field full"><input type="checkbox" id="fo" checked style="width:auto"> <span data-i18n="fOffline">Работает без подключения к интернету</span></label>
  </div>
- <div class="mfoot"><button class="btn ghost" id="mc">Отмена</button><button class="btn primary" id="ms">Добавить</button></div>
+ <div class="mfoot"><button class="btn ghost" id="mc" data-i18n="cancel">Отмена</button><button class="btn primary" id="ms" data-i18n="add">Добавить</button></div>
+</div></div>
+<div class="back" id="vback"><div class="modal vmodal" role="dialog" aria-label="Настройки">
+ <h2 data-i18n="setTitle">Настройки</h2><div class="sub" data-i18n="setSub">Язык, тема и доступность. Тему можно сочетать с любыми настройками зрения. Всё сохраняется на этом компьютере.</div>
+ <div class="vsec"><h3 data-i18n="language">Язык</h3><div class="seg" id="langs"></div></div>
+ <div class="vsec"><h3 data-i18n="theme">Тема оформления</h3><div class="seg" data-k="theme">
+  <button data-v="dark" data-i18n="thDark">Тёмная</button><button data-v="light" data-i18n="thLight">Светлая</button><button data-v="hc-dark" data-i18n="thHcDark">Высокий контраст (тёмная)</button><button data-v="hc-light" data-i18n="thHcLight">Высокий контраст (светлая)</button></div></div>
+ <div class="vsec"><h3 data-i18n="scale">Масштаб текста</h3><div class="seg" data-k="scale">
+  <button data-v="100">100%</button><button data-v="115">115%</button><button data-v="130">130%</button><button data-v="150">150%</button></div></div>
+ <div class="vsec"><h3 data-i18n="cvd">Цветовосприятие</h3><div class="seg" data-k="cvd">
+  <button data-v="none" data-i18n="cvdNone">Обычное</button><button data-v="rg" data-i18n="cvdRg">Красно-зелёный</button><button data-v="by" data-i18n="cvdBy">Сине-жёлтый</button><button data-v="mono" data-i18n="cvdMono">Монохром</button></div></div>
+ <div class="vsec"><h3 data-i18n="extra">Дополнительно</h3>
+  <label class="chk vchk"><input type="checkbox" data-k="borders"> <span data-i18n="borders">Усиленные рамки и фокус</span></label>
+  <label class="chk vchk"><input type="checkbox" data-k="read"> <span data-i18n="read">Облегчённое чтение (больше интервалов)</span></label>
+  <label class="chk vchk"><input type="checkbox" data-k="noanim"> <span data-i18n="noanim">Убрать анимации</span></label></div>
+ <div class="mfoot"><button class="btn ghost" id="vreset" data-i18n="reset">Сбросить к стандарту</button><button class="btn primary" id="vclose" data-i18n="done">Готово</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
+const I18N={"ru":{"brand":"Пульт Likdom","tagline":"все программы под рукой","sections":"Разделы","settings":"Настройки","search":"Поиск: апскейл, pdf, голос…","runningF":"Запущены","runningT":"Показать только запущенные программы","noinetF":"Без интернета","noinetT":"Только программы, которым не нужен интернет","add":"Добавить","newApp":"Новая программа","newAppSub":"Появится в списке сразу и сохранится в apps.json","fName":"Название","fCat":"Раздел","fPath":"Путь к .exe или .lnk","fShort":"Коротко (одна строка)","fWhy":"Зачем эта программа","fTags":"Теги для поиска (через запятую)","fTagsPh":"фото, апскейл","fOffline":"Работает без подключения к интернету","cancel":"Отмена","setTitle":"Настройки","setSub":"Язык, тема и доступность. Тему можно сочетать с любыми настройками зрения. Всё сохраняется на этом компьютере.","language":"Язык","theme":"Тема оформления","thDark":"Тёмная","thLight":"Светлая","thHcDark":"Высокий контраст (тёмная)","thHcLight":"Высокий контраст (светлая)","scale":"Масштаб текста","cvd":"Цветовосприятие","cvdNone":"Обычное","cvdRg":"Красно-зелёный","cvdBy":"Сине-жёлтый","cvdMono":"Монохром","extra":"Дополнительно","borders":"Усиленные рамки и фокус","read":"Облегчённое чтение (больше интервалов)","noanim":"Убрать анимации","reset":"Сбросить к стандарту","done":"Готово","resetDone":"Настройки сброшены к стандарту","cAll":"Все","cAi":"Нейронки и ИИ","cPhoto":"Фото и PDF","cNet":"Браузеры и сеть","cDev":"Разработка и заметки","cTools":"Утилиты","cFolders":"Папки и файлы","nApps":"{n} программ","nNoinet":"{n} без подключения к интернету","pcs":"{n} шт.","bRun":"Запущена","bNoinet":"Без подключения к интернету","bInet":"Требуется интернет","procsT":"Процессов: {n}","empty":"Ничего не нашлось. Попробуй другое слово или сними фильтры.","launch":"Запустить","pick":"Выбери программу","pickHint":"двойной клик по карточке — сразу запуск","openFolder":"Открыть папку","del":"Удалить","delQ":"Убрать из списка? Сама программа останется.","yes":"Да","no":"Нет","why":"Зачем эта программа","noDesc":"Описания пока нет.","notes":"Заметки и шпаргалка","notesPh":"Горячие клавиши, нужные настройки, свои подсказки…","saveNote":"Сохранить заметку","saved":"✓ Сохранено","pathL":"Путь","copyT":"Скопировать","notFound":"⚠ Файл не найден по этому пути","killAll":"Завершить полностью","killT":"Закрыть программу и все её фоновые процессы","killQ":"Закрыть «{name}» полностью? Несохранённые данные могут пропасть.","killYes":"Завершить","live":"Сейчас работает","startedL":"Запущена","uptimeL":"Работает","noData":"нет данных","ramL":"Память (ОЗУ)","procsL":"Процессы","cpuNowL":"Процессор сейчас","cpuTotL":"Процессорное время всего","powerL":"Влияние на питание ⓘ","diskL":"Диск сейчас","measuring":"измеряется…","pwVeryLow":"Очень низкое","pwLow":"Низкое","pwMed":"Среднее","pwHigh":"Высокое","winOpen":"Открыто окно","winOpenN":"Открыто окон: {n}","bgRun":"Работает в фоне","doesL":"Что делает:","ifCloseL":"Если закрыть:","defClose":"Закроются все окна и фоновые процессы; несохранённые данные пропадут, файлы и настройки на диске останутся.","powerNote":"Влияние на питание — оценка по нагрузке CPU и диска; точные ватты на процесс Windows не отдаёт.","todayAt":"Сегодня в {t}","yestAt":"Вчера в {t}","dateAt":"{d} в {t}","ltMin":"меньше минуты","dU":"дн","hU":"ч","mU":"мин","sU":"с","mbU":"МБ","kbU":"КБ/с","mbpsU":"МБ/с","proc1":"процесс","proc2":"процесса","proc5":"процессов","launching":"Запускаю «{name}»…","killing":"Завершаю «{name}»…","removed":"«{name}» убрана из списка","copied":"Путь скопирован","needName":"Нужны название и путь","added":"Добавлено: {name}","kNotFound":"{name}: процессы не найдены (уже закрыта)","program":"Программа","kDone":"{name} завершена полностью","kDoneAdm":"{name} завершена полностью (с правами администратора)","kCancelled":"Отменено в окне прав администратора","kDenied":"{name}: {n} проц. не закрылись — нужны права администратора","kLeft":"{name}: осталось процессов — {n}. Попробуй ещё раз","uiErr":"Ошибка интерфейса: {m}","loadErr":"Не удалось загрузить apps.json"},"en":{"brand":"Likdom Hub","tagline":"all your apps at hand","sections":"Sections","settings":"Settings","search":"Search: upscale, pdf, voice…","runningF":"Running","runningT":"Show only running apps","noinetF":"No internet","noinetT":"Only apps that don't need internet","add":"Add","newApp":"New app","newAppSub":"It appears in the list right away and is saved to apps.json","fName":"Name","fCat":"Section","fPath":"Path to .exe or .lnk","fShort":"Short (one line)","fWhy":"What this app is for","fTags":"Search tags (comma-separated)","fTagsPh":"photo, upscale","fOffline":"Works without an internet connection","cancel":"Cancel","setTitle":"Settings","setSub":"Language, theme and accessibility. Any theme can be combined with any vision option. Everything is saved on this computer.","language":"Language","theme":"Theme","thDark":"Dark","thLight":"Light","thHcDark":"High contrast (dark)","thHcLight":"High contrast (light)","scale":"Text size","cvd":"Color vision","cvdNone":"Normal","cvdRg":"Red-green","cvdBy":"Blue-yellow","cvdMono":"Monochrome","extra":"More","borders":"Stronger borders and focus","read":"Easier reading (more spacing)","noanim":"Reduce motion","reset":"Reset to default","done":"Done","resetDone":"Settings reset to default","cAll":"All","cAi":"AI & neural nets","cPhoto":"Photo & PDF","cNet":"Browsers & network","cDev":"Development & notes","cTools":"Utilities","cFolders":"Folders & files","nApps":"{n} apps","nNoinet":"{n} without internet","pcs":"{n} items","bRun":"Running","bNoinet":"No internet needed","bInet":"Internet required","procsT":"Processes: {n}","empty":"Nothing found. Try another word or clear the filters.","launch":"Launch","pick":"Select an app","pickHint":"double-click a card to launch it","openFolder":"Open folder","del":"Delete","delQ":"Remove from the list? The app itself stays.","yes":"Yes","no":"No","why":"What this app is for","noDesc":"No description yet.","notes":"Notes & cheat sheet","notesPh":"Hotkeys, useful settings, your own tips…","saveNote":"Save note","saved":"✓ Saved","pathL":"Path","copyT":"Copy","notFound":"⚠ File not found at this path","killAll":"End completely","killT":"Close the app and all its background processes","killQ":"Close “{name}” completely? Unsaved data may be lost.","killYes":"End","live":"Running now","startedL":"Started","uptimeL":"Uptime","noData":"no data","ramL":"Memory (RAM)","procsL":"Processes","cpuNowL":"CPU now","cpuTotL":"Total CPU time","powerL":"Power impact ⓘ","diskL":"Disk now","measuring":"measuring…","pwVeryLow":"Very low","pwLow":"Low","pwMed":"Moderate","pwHigh":"High","winOpen":"Window open","winOpenN":"Open windows: {n}","bgRun":"Running in background","doesL":"What it does:","ifCloseL":"If closed:","defClose":"All windows and background processes will close; unsaved data will be lost, files and settings on disk remain.","powerNote":"Power impact is estimated from CPU and disk load; Windows does not report exact watts per process.","todayAt":"Today at {t}","yestAt":"Yesterday at {t}","dateAt":"{d} at {t}","ltMin":"less than a minute","dU":"d","hU":"h","mU":"min","sU":"s","mbU":"MB","kbU":"KB/s","mbpsU":"MB/s","proc1":"process","proc2":"processes","proc5":"processes","launching":"Launching “{name}”…","killing":"Ending “{name}”…","removed":"“{name}” removed from the list","copied":"Path copied","needName":"Name and path are required","added":"Added: {name}","kNotFound":"{name}: no processes found (already closed)","program":"App","kDone":"{name} ended completely","kDoneAdm":"{name} ended completely (with administrator rights)","kCancelled":"Cancelled in the administrator prompt","kDenied":"{name}: {n} processes could not be closed — administrator rights required","kLeft":"{name}: processes left — {n}. Try again","uiErr":"Interface error: {m}","loadErr":"Could not load apps.json"},"es":{"brand":"Likdom Hub","tagline":"todas tus apps a mano","sections":"Secciones","settings":"Ajustes","search":"Buscar: escalar, pdf, voz…","runningF":"En ejecución","runningT":"Mostrar solo apps en ejecución","noinetF":"Sin internet","noinetT":"Solo apps que no necesitan internet","add":"Añadir","newApp":"Nueva app","newAppSub":"Aparece en la lista al momento y se guarda en apps.json","fName":"Nombre","fCat":"Sección","fPath":"Ruta al .exe o .lnk","fShort":"Breve (una línea)","fWhy":"Para qué sirve esta app","fTags":"Etiquetas de búsqueda (separadas por comas)","fTagsPh":"foto, escalar","fOffline":"Funciona sin conexión a internet","cancel":"Cancelar","setTitle":"Ajustes","setSub":"Idioma, tema y accesibilidad. Cualquier tema se puede combinar con cualquier opción de visión. Todo se guarda en este equipo.","language":"Idioma","theme":"Tema","thDark":"Oscuro","thLight":"Claro","thHcDark":"Alto contraste (oscuro)","thHcLight":"Alto contraste (claro)","scale":"Tamaño del texto","cvd":"Visión del color","cvdNone":"Normal","cvdRg":"Rojo-verde","cvdBy":"Azul-amarillo","cvdMono":"Monocromo","extra":"Más","borders":"Bordes y foco reforzados","read":"Lectura facilitada (más espaciado)","noanim":"Reducir animaciones","reset":"Restablecer","done":"Listo","resetDone":"Ajustes restablecidos","cAll":"Todas","cAi":"IA y redes neuronales","cPhoto":"Foto y PDF","cNet":"Navegadores y red","cDev":"Desarrollo y notas","cTools":"Utilidades","cFolders":"Carpetas y archivos","nApps":"{n} apps","nNoinet":"{n} sin internet","pcs":"{n}","bRun":"En ejecución","bNoinet":"No necesita internet","bInet":"Requiere internet","procsT":"Procesos: {n}","empty":"No se encontró nada. Prueba otra palabra o quita los filtros.","launch":"Iniciar","pick":"Elige una app","pickHint":"doble clic en una tarjeta para iniciarla","openFolder":"Abrir carpeta","del":"Eliminar","delQ":"¿Quitar de la lista? La app se queda instalada.","yes":"Sí","no":"No","why":"Para qué sirve esta app","noDesc":"Aún no hay descripción.","notes":"Notas y chuleta","notesPh":"Atajos, ajustes útiles, tus consejos…","saveNote":"Guardar nota","saved":"✓ Guardado","pathL":"Ruta","copyT":"Copiar","notFound":"⚠ No se encuentra el archivo en esta ruta","killAll":"Cerrar por completo","killT":"Cerrar la app y todos sus procesos en segundo plano","killQ":"¿Cerrar «{name}» por completo? Se pueden perder datos sin guardar.","killYes":"Cerrar","live":"Funcionando ahora","startedL":"Iniciada","uptimeL":"Tiempo activa","noData":"sin datos","ramL":"Memoria (RAM)","procsL":"Procesos","cpuNowL":"CPU ahora","cpuTotL":"Tiempo total de CPU","powerL":"Impacto energético ⓘ","diskL":"Disco ahora","measuring":"midiendo…","pwVeryLow":"Muy bajo","pwLow":"Bajo","pwMed":"Moderado","pwHigh":"Alto","winOpen":"Ventana abierta","winOpenN":"Ventanas abiertas: {n}","bgRun":"En segundo plano","doesL":"Qué hace:","ifCloseL":"Si se cierra:","defClose":"Se cerrarán todas las ventanas y procesos en segundo plano; se perderán los datos sin guardar, los archivos y ajustes del disco se conservan.","powerNote":"El impacto energético se estima por la carga de CPU y disco; Windows no informa los vatios exactos por proceso.","todayAt":"Hoy a las {t}","yestAt":"Ayer a las {t}","dateAt":"{d} a las {t}","ltMin":"menos de un minuto","dU":"d","hU":"h","mU":"min","sU":"s","mbU":"MB","kbU":"KB/s","mbpsU":"MB/s","proc1":"proceso","proc2":"procesos","proc5":"procesos","launching":"Iniciando «{name}»…","killing":"Cerrando «{name}»…","removed":"«{name}» quitada de la lista","copied":"Ruta copiada","needName":"Hacen falta nombre y ruta","added":"Añadida: {name}","kNotFound":"{name}: no se encontraron procesos (ya cerrada)","program":"La app","kDone":"{name} cerrada por completo","kDoneAdm":"{name} cerrada por completo (con permisos de administrador)","kCancelled":"Cancelado en la ventana de administrador","kDenied":"{name}: {n} procesos no se pudieron cerrar — se requieren permisos de administrador","kLeft":"{name}: quedan procesos — {n}. Inténtalo de nuevo","uiErr":"Error de interfaz: {m}","loadErr":"No se pudo cargar apps.json"},"zh":{"brand":"Likdom 控制台","tagline":"所有程序触手可及","sections":"分类","settings":"设置","search":"搜索：放大、pdf、语音…","runningF":"运行中","runningT":"只显示正在运行的程序","noinetF":"无需联网","noinetT":"只显示无需联网的程序","add":"添加","newApp":"新程序","newAppSub":"会立即出现在列表中并保存到 apps.json","fName":"名称","fCat":"分类","fPath":"指向 .exe 或 .lnk 的路径","fShort":"简介（一行）","fWhy":"这个程序的用途","fTags":"搜索标签（用逗号分隔）","fTagsPh":"照片, 放大","fOffline":"无需联网即可使用","cancel":"取消","setTitle":"设置","setSub":"语言、主题与无障碍。任何主题都可以与任何视觉辅助选项组合。所有设置都保存在本机。","language":"语言","theme":"主题","thDark":"深色","thLight":"浅色","thHcDark":"高对比度（深色）","thHcLight":"高对比度（浅色）","scale":"文字大小","cvd":"色觉","cvdNone":"正常","cvdRg":"红绿色觉异常","cvdBy":"蓝黄色觉异常","cvdMono":"单色","extra":"更多","borders":"加强边框和焦点","read":"易读模式（加大间距）","noanim":"关闭动画","reset":"恢复默认","done":"完成","resetDone":"已恢复默认设置","cAll":"全部","cAi":"AI 与神经网络","cPhoto":"照片与 PDF","cNet":"浏览器与网络","cDev":"开发与笔记","cTools":"工具","cFolders":"文件夹与文件","nApps":"{n} 个程序","nNoinet":"{n} 个无需联网","pcs":"{n} 项","bRun":"运行中","bNoinet":"无需联网","bInet":"需要联网","procsT":"进程数：{n}","empty":"没有找到结果。换个词试试，或取消筛选。","launch":"启动","pick":"请选择程序","pickHint":"双击卡片即可启动","openFolder":"打开文件夹","del":"删除","delQ":"从列表中移除？程序本身会保留。","yes":"是","no":"否","why":"这个程序的用途","noDesc":"暂无描述。","notes":"笔记与备忘","notesPh":"快捷键、常用设置、自己的提示…","saveNote":"保存笔记","saved":"✓ 已保存","pathL":"路径","copyT":"复制","notFound":"⚠ 此路径下找不到文件","killAll":"完全结束","killT":"关闭程序及其所有后台进程","killQ":"要完全关闭“{name}”吗？未保存的数据可能会丢失。","killYes":"结束","live":"当前运行","startedL":"启动于","uptimeL":"已运行","noData":"无数据","ramL":"内存","procsL":"进程","cpuNowL":"当前 CPU","cpuTotL":"累计 CPU 时间","powerL":"电源影响 ⓘ","diskL":"当前磁盘","measuring":"测量中…","pwVeryLow":"非常低","pwLow":"低","pwMed":"中等","pwHigh":"高","winOpen":"窗口已打开","winOpenN":"打开的窗口：{n}","bgRun":"在后台运行","doesL":"功能：","ifCloseL":"关闭后：","defClose":"所有窗口和后台进程都会关闭；未保存的数据会丢失，磁盘上的文件和设置会保留。","powerNote":"电源影响根据 CPU 和磁盘负载估算；Windows 不提供每个进程的精确瓦数。","todayAt":"今天 {t}","yestAt":"昨天 {t}","dateAt":"{d} {t}","ltMin":"不到一分钟","dU":"天","hU":"小时","mU":"分钟","sU":"秒","mbU":"MB","kbU":"KB/s","mbpsU":"MB/s","proc1":"个进程","proc2":"个进程","proc5":"个进程","launching":"正在启动“{name}”…","killing":"正在结束“{name}”…","removed":"“{name}”已从列表移除","copied":"路径已复制","needName":"需要填写名称和路径","added":"已添加：{name}","kNotFound":"{name}：未找到进程（已关闭）","program":"程序","kDone":"{name} 已完全结束","kDoneAdm":"{name} 已完全结束（使用管理员权限）","kCancelled":"已在管理员权限窗口中取消","kDenied":"{name}：{n} 个进程无法关闭——需要管理员权限","kLeft":"{name}：剩余进程 {n} 个，请重试","uiErr":"界面错误：{m}","loadErr":"无法加载 apps.json"},"de":{"brand":"Likdom Hub","tagline":"alle Programme griffbereit","sections":"Bereiche","settings":"Einstellungen","search":"Suche: hochskalieren, pdf, Stimme…","runningF":"Läuft","runningT":"Nur laufende Programme zeigen","noinetF":"Ohne Internet","noinetT":"Nur Programme ohne Internet","add":"Hinzufügen","newApp":"Neues Programm","newAppSub":"Erscheint sofort in der Liste und wird in apps.json gespeichert","fName":"Name","fCat":"Bereich","fPath":"Pfad zur .exe oder .lnk","fShort":"Kurz (eine Zeile)","fWhy":"Wofür ist dieses Programm","fTags":"Suchbegriffe (durch Komma getrennt)","fTagsPh":"Foto, hochskalieren","fOffline":"Funktioniert ohne Internetverbindung","cancel":"Abbrechen","setTitle":"Einstellungen","setSub":"Sprache, Design und Barrierefreiheit. Jedes Design lässt sich mit jeder Sehhilfe kombinieren. Alles wird auf diesem Computer gespeichert.","language":"Sprache","theme":"Design","thDark":"Dunkel","thLight":"Hell","thHcDark":"Hoher Kontrast (dunkel)","thHcLight":"Hoher Kontrast (hell)","scale":"Textgröße","cvd":"Farbsehen","cvdNone":"Normal","cvdRg":"Rot-Grün","cvdBy":"Blau-Gelb","cvdMono":"Monochrom","extra":"Weitere","borders":"Stärkere Rahmen und Fokus","read":"Leichteres Lesen (mehr Abstand)","noanim":"Animationen ausschalten","reset":"Auf Standard zurücksetzen","done":"Fertig","resetDone":"Einstellungen zurückgesetzt","cAll":"Alle","cAi":"KI & neuronale Netze","cPhoto":"Foto & PDF","cNet":"Browser & Netzwerk","cDev":"Entwicklung & Notizen","cTools":"Werkzeuge","cFolders":"Ordner & Dateien","nApps":"{n} Programme","nNoinet":"{n} ohne Internet","pcs":"{n}","bRun":"Läuft","bNoinet":"Kein Internet nötig","bInet":"Internet erforderlich","procsT":"Prozesse: {n}","empty":"Nichts gefunden. Anderes Wort versuchen oder Filter aufheben.","launch":"Starten","pick":"Programm auswählen","pickHint":"Doppelklick auf eine Karte startet es","openFolder":"Ordner öffnen","del":"Löschen","delQ":"Aus der Liste entfernen? Das Programm selbst bleibt.","yes":"Ja","no":"Nein","why":"Wofür ist dieses Programm","noDesc":"Noch keine Beschreibung.","notes":"Notizen & Spickzettel","notesPh":"Tastenkürzel, nützliche Einstellungen, eigene Tipps…","saveNote":"Notiz speichern","saved":"✓ Gespeichert","pathL":"Pfad","copyT":"Kopieren","notFound":"⚠ Datei unter diesem Pfad nicht gefunden","killAll":"Vollständig beenden","killT":"Programm und alle Hintergrundprozesse schließen","killQ":"„{name}“ vollständig schließen? Nicht gespeicherte Daten können verloren gehen.","killYes":"Beenden","live":"Läuft gerade","startedL":"Gestartet","uptimeL":"Laufzeit","noData":"keine Daten","ramL":"Arbeitsspeicher (RAM)","procsL":"Prozesse","cpuNowL":"CPU jetzt","cpuTotL":"CPU-Zeit gesamt","powerL":"Energieverbrauch ⓘ","diskL":"Datenträger jetzt","measuring":"wird gemessen…","pwVeryLow":"Sehr niedrig","pwLow":"Niedrig","pwMed":"Mittel","pwHigh":"Hoch","winOpen":"Fenster geöffnet","winOpenN":"Geöffnete Fenster: {n}","bgRun":"Läuft im Hintergrund","doesL":"Was es tut:","ifCloseL":"Beim Schließen:","defClose":"Alle Fenster und Hintergrundprozesse werden geschlossen; nicht gespeicherte Daten gehen verloren, Dateien und Einstellungen auf dem Datenträger bleiben erhalten.","powerNote":"Der Energieverbrauch wird aus CPU- und Datenträgerlast geschätzt; Windows liefert keine genauen Watt pro Prozess.","todayAt":"Heute um {t}","yestAt":"Gestern um {t}","dateAt":"{d} um {t}","ltMin":"weniger als eine Minute","dU":"T","hU":"Std","mU":"Min","sU":"s","mbU":"MB","kbU":"KB/s","mbpsU":"MB/s","proc1":"Prozess","proc2":"Prozesse","proc5":"Prozesse","launching":"Starte „{name}“…","killing":"Beende „{name}“…","removed":"„{name}“ aus der Liste entfernt","copied":"Pfad kopiert","needName":"Name und Pfad sind erforderlich","added":"Hinzugefügt: {name}","kNotFound":"{name}: keine Prozesse gefunden (bereits geschlossen)","program":"Programm","kDone":"{name} vollständig beendet","kDoneAdm":"{name} vollständig beendet (mit Administratorrechten)","kCancelled":"Im Administratorfenster abgebrochen","kDenied":"{name}: {n} Prozesse konnten nicht beendet werden — Administratorrechte erforderlich","kLeft":"{name}: verbleibende Prozesse — {n}. Erneut versuchen","uiErr":"Oberflächenfehler: {m}","loadErr":"apps.json konnte nicht geladen werden"},"fr":{"brand":"Likdom Hub","tagline":"toutes vos applis à portée de main","sections":"Sections","settings":"Paramètres","search":"Rechercher : agrandir, pdf, voix…","runningF":"En cours","runningT":"Afficher seulement les applis en cours","noinetF":"Sans internet","noinetT":"Seulement les applis sans internet","add":"Ajouter","newApp":"Nouvelle appli","newAppSub":"Elle apparaît aussitôt dans la liste et est enregistrée dans apps.json","fName":"Nom","fCat":"Section","fPath":"Chemin vers le .exe ou .lnk","fShort":"Court (une ligne)","fWhy":"À quoi sert cette appli","fTags":"Mots-clés de recherche (séparés par des virgules)","fTagsPh":"photo, agrandir","fOffline":"Fonctionne sans connexion internet","cancel":"Annuler","setTitle":"Paramètres","setSub":"Langue, thème et accessibilité. Chaque thème peut être combiné avec toutes les options de vision. Tout est enregistré sur cet ordinateur.","language":"Langue","theme":"Thème","thDark":"Sombre","thLight":"Clair","thHcDark":"Contraste élevé (sombre)","thHcLight":"Contraste élevé (clair)","scale":"Taille du texte","cvd":"Vision des couleurs","cvdNone":"Normale","cvdRg":"Rouge-vert","cvdBy":"Bleu-jaune","cvdMono":"Monochrome","extra":"Plus","borders":"Bordures et focus renforcés","read":"Lecture facilitée (plus d’espacement)","noanim":"Désactiver les animations","reset":"Réinitialiser","done":"Terminé","resetDone":"Paramètres réinitialisés","cAll":"Toutes","cAi":"IA et réseaux de neurones","cPhoto":"Photo et PDF","cNet":"Navigateurs et réseau","cDev":"Développement et notes","cTools":"Utilitaires","cFolders":"Dossiers et fichiers","nApps":"{n} applis","nNoinet":"{n} sans internet","pcs":"{n}","bRun":"En cours","bNoinet":"Internet non requis","bInet":"Internet requis","procsT":"Processus : {n}","empty":"Aucun résultat. Essayez un autre mot ou retirez les filtres.","launch":"Lancer","pick":"Choisissez une appli","pickHint":"double-clic sur une carte pour la lancer","openFolder":"Ouvrir le dossier","del":"Supprimer","delQ":"Retirer de la liste ? L’appli elle-même reste.","yes":"Oui","no":"Non","why":"À quoi sert cette appli","noDesc":"Pas encore de description.","notes":"Notes et aide-mémoire","notesPh":"Raccourcis, réglages utiles, vos astuces…","saveNote":"Enregistrer la note","saved":"✓ Enregistré","pathL":"Chemin","copyT":"Copier","notFound":"⚠ Fichier introuvable à ce chemin","killAll":"Quitter complètement","killT":"Fermer l’appli et tous ses processus en arrière-plan","killQ":"Fermer « {name} » complètement ? Les données non enregistrées peuvent être perdues.","killYes":"Quitter","live":"En cours d’exécution","startedL":"Lancée","uptimeL":"Durée","noData":"aucune donnée","ramL":"Mémoire (RAM)","procsL":"Processus","cpuNowL":"Processeur actuel","cpuTotL":"Temps processeur total","powerL":"Impact énergétique ⓘ","diskL":"Disque actuel","measuring":"mesure…","pwVeryLow":"Très faible","pwLow":"Faible","pwMed":"Modéré","pwHigh":"Élevé","winOpen":"Fenêtre ouverte","winOpenN":"Fenêtres ouvertes : {n}","bgRun":"En arrière-plan","doesL":"Ce qu’elle fait :","ifCloseL":"Si on la ferme :","defClose":"Toutes les fenêtres et tous les processus en arrière-plan seront fermés ; les données non enregistrées seront perdues, les fichiers et réglages sur le disque sont conservés.","powerNote":"L’impact énergétique est estimé d’après la charge processeur et disque ; Windows ne fournit pas les watts exacts par processus.","todayAt":"Aujourd’hui à {t}","yestAt":"Hier à {t}","dateAt":"{d} à {t}","ltMin":"moins d’une minute","dU":"j","hU":"h","mU":"min","sU":"s","mbU":"Mo","kbU":"Ko/s","mbpsU":"Mo/s","proc1":"processus","proc2":"processus","proc5":"processus","launching":"Lancement de « {name} »…","killing":"Fermeture de « {name} »…","removed":"« {name} » retirée de la liste","copied":"Chemin copié","needName":"Le nom et le chemin sont requis","added":"Ajoutée : {name}","kNotFound":"{name} : aucun processus trouvé (déjà fermée)","program":"L’appli","kDone":"{name} fermée complètement","kDoneAdm":"{name} fermée complètement (avec droits administrateur)","kCancelled":"Annulé dans la fenêtre administrateur","kDenied":"{name} : {n} processus n’ont pas pu être fermés — droits administrateur requis","kLeft":"{name} : processus restants — {n}. Réessayez","uiErr":"Erreur d’interface : {m}","loadErr":"Impossible de charger apps.json"},"ja":{"brand":"Likdom ハブ","tagline":"すべてのアプリを手元に","sections":"セクション","settings":"設定","search":"検索：拡大、pdf、音声…","runningF":"実行中","runningT":"実行中のアプリだけ表示","noinetF":"ネット不要","noinetT":"ネット不要のアプリだけ表示","add":"追加","newApp":"新しいアプリ","newAppSub":"すぐに一覧に表示され、apps.json に保存されます","fName":"名前","fCat":"セクション","fPath":".exe または .lnk へのパス","fShort":"短い説明（1行）","fWhy":"このアプリの用途","fTags":"検索タグ（カンマ区切り）","fTagsPh":"写真, 拡大","fOffline":"インターネット接続なしで動作","cancel":"キャンセル","setTitle":"設定","setSub":"言語、テーマ、アクセシビリティ。どのテーマも任意の視覚サポートと組み合わせられます。すべてこのコンピューターに保存されます。","language":"言語","theme":"テーマ","thDark":"ダーク","thLight":"ライト","thHcDark":"ハイコントラスト（ダーク）","thHcLight":"ハイコントラスト（ライト）","scale":"文字サイズ","cvd":"色覚","cvdNone":"通常","cvdRg":"赤緑色覚","cvdBy":"青黄色覚","cvdMono":"モノクロ","extra":"その他","borders":"枠線とフォーカスを強調","read":"読みやすく（間隔を広げる）","noanim":"アニメーションを無効化","reset":"標準に戻す","done":"完了","resetDone":"設定を標準に戻しました","cAll":"すべて","cAi":"AI・ニューラルネット","cPhoto":"写真・PDF","cNet":"ブラウザー・ネット","cDev":"開発・メモ","cTools":"ユーティリティ","cFolders":"フォルダー・ファイル","nApps":"{n} 個のアプリ","nNoinet":"{n} 個がネット不要","pcs":"{n} 件","bRun":"実行中","bNoinet":"ネット不要","bInet":"ネット必要","procsT":"プロセス数：{n}","empty":"見つかりませんでした。別の言葉で試すか、フィルターを解除してください。","launch":"起動","pick":"アプリを選択","pickHint":"カードをダブルクリックすると起動します","openFolder":"フォルダーを開く","del":"削除","delQ":"一覧から削除しますか？アプリ自体は残ります。","yes":"はい","no":"いいえ","why":"このアプリの用途","noDesc":"まだ説明がありません。","notes":"メモ・チートシート","notesPh":"ショートカット、便利な設定、自分用のヒント…","saveNote":"メモを保存","saved":"✓ 保存しました","pathL":"パス","copyT":"コピー","notFound":"⚠ このパスにファイルが見つかりません","killAll":"完全に終了","killT":"アプリとすべてのバックグラウンドプロセスを閉じる","killQ":"「{name}」を完全に終了しますか？保存していないデータが失われる可能性があります。","killYes":"終了","live":"現在実行中","startedL":"起動時刻","uptimeL":"稼働時間","noData":"データなし","ramL":"メモリ（RAM）","procsL":"プロセス","cpuNowL":"現在の CPU","cpuTotL":"累計 CPU 時間","powerL":"電力への影響 ⓘ","diskL":"現在のディスク","measuring":"計測中…","pwVeryLow":"非常に低い","pwLow":"低い","pwMed":"中程度","pwHigh":"高い","winOpen":"ウィンドウ表示中","winOpenN":"開いているウィンドウ：{n}","bgRun":"バックグラウンドで実行中","doesL":"動作内容：","ifCloseL":"終了すると：","defClose":"すべてのウィンドウとバックグラウンドプロセスが閉じます。保存していないデータは失われますが、ディスク上のファイルと設定は残ります。","powerNote":"電力への影響は CPU とディスクの負荷からの推定です。Windows はプロセスごとの正確なワット数を提供しません。","todayAt":"今日 {t}","yestAt":"昨日 {t}","dateAt":"{d} {t}","ltMin":"1分未満","dU":"日","hU":"時間","mU":"分","sU":"秒","mbU":"MB","kbU":"KB/s","mbpsU":"MB/s","proc1":"プロセス","proc2":"プロセス","proc5":"プロセス","launching":"「{name}」を起動しています…","killing":"「{name}」を終了しています…","removed":"「{name}」を一覧から削除しました","copied":"パスをコピーしました","needName":"名前とパスが必要です","added":"追加しました：{name}","kNotFound":"{name}：プロセスが見つかりません（すでに終了）","program":"アプリ","kDone":"{name} を完全に終了しました","kDoneAdm":"{name} を完全に終了しました（管理者権限）","kCancelled":"管理者の確認画面でキャンセルされました","kDenied":"{name}：{n} 個のプロセスを終了できませんでした — 管理者権限が必要です","kLeft":"{name}：残りプロセス {n} 個。もう一度お試しください","uiErr":"画面エラー：{m}","loadErr":"apps.json を読み込めませんでした"},"tr":{"brand":"Likdom Hub","tagline":"tüm programlar elinizin altında","sections":"Bölümler","settings":"Ayarlar","search":"Ara: büyütme, pdf, ses…","runningF":"Çalışıyor","runningT":"Yalnızca çalışan programları göster","noinetF":"İnternetsiz","noinetT":"Yalnızca internet gerektirmeyen programlar","add":"Ekle","newApp":"Yeni program","newAppSub":"Hemen listede görünür ve apps.json dosyasına kaydedilir","fName":"Ad","fCat":"Bölüm","fPath":".exe veya .lnk yolu","fShort":"Kısa (tek satır)","fWhy":"Bu program ne işe yarar","fTags":"Arama etiketleri (virgülle ayrılmış)","fTagsPh":"fotoğraf, büyütme","fOffline":"İnternet bağlantısı olmadan çalışır","cancel":"İptal","setTitle":"Ayarlar","setSub":"Dil, tema ve erişilebilirlik. Her tema herhangi bir görme seçeneğiyle birleştirilebilir. Her şey bu bilgisayarda saklanır.","language":"Dil","theme":"Tema","thDark":"Koyu","thLight":"Açık","thHcDark":"Yüksek kontrast (koyu)","thHcLight":"Yüksek kontrast (açık)","scale":"Yazı boyutu","cvd":"Renk görme","cvdNone":"Normal","cvdRg":"Kırmızı-yeşil","cvdBy":"Mavi-sarı","cvdMono":"Tek renk","extra":"Diğer","borders":"Güçlendirilmiş kenarlıklar ve odak","read":"Kolay okuma (daha fazla boşluk)","noanim":"Animasyonları kapat","reset":"Varsayılana sıfırla","done":"Tamam","resetDone":"Ayarlar varsayılana sıfırlandı","cAll":"Tümü","cAi":"Yapay zekâ ve sinir ağları","cPhoto":"Fotoğraf ve PDF","cNet":"Tarayıcılar ve ağ","cDev":"Geliştirme ve notlar","cTools":"Araçlar","cFolders":"Klasörler ve dosyalar","nApps":"{n} program","nNoinet":"{n} internetsiz","pcs":"{n}","bRun":"Çalışıyor","bNoinet":"İnternet gerekmez","bInet":"İnternet gerekir","procsT":"İşlem sayısı: {n}","empty":"Hiçbir şey bulunamadı. Başka bir kelime deneyin veya filtreleri kaldırın.","launch":"Başlat","pick":"Bir program seçin","pickHint":"başlatmak için karta çift tıklayın","openFolder":"Klasörü aç","del":"Sil","delQ":"Listeden kaldırılsın mı? Programın kendisi kalır.","yes":"Evet","no":"Hayır","why":"Bu program ne işe yarar","noDesc":"Henüz açıklama yok.","notes":"Notlar ve kısa rehber","notesPh":"Kısayollar, yararlı ayarlar, kendi ipuçlarınız…","saveNote":"Notu kaydet","saved":"✓ Kaydedildi","pathL":"Yol","copyT":"Kopyala","notFound":"⚠ Bu yolda dosya bulunamadı","killAll":"Tamamen sonlandır","killT":"Programı ve tüm arka plan işlemlerini kapat","killQ":"“{name}” tamamen kapatılsın mı? Kaydedilmemiş veriler kaybolabilir.","killYes":"Sonlandır","live":"Şu an çalışıyor","startedL":"Başlatıldı","uptimeL":"Çalışma süresi","noData":"veri yok","ramL":"Bellek (RAM)","procsL":"İşlemler","cpuNowL":"Şu anki CPU","cpuTotL":"Toplam CPU süresi","powerL":"Güç etkisi ⓘ","diskL":"Şu anki disk","measuring":"ölçülüyor…","pwVeryLow":"Çok düşük","pwLow":"Düşük","pwMed":"Orta","pwHigh":"Yüksek","winOpen":"Pencere açık","winOpenN":"Açık pencere: {n}","bgRun":"Arka planda çalışıyor","doesL":"Ne yapar:","ifCloseL":"Kapatılırsa:","defClose":"Tüm pencereler ve arka plan işlemleri kapanır; kaydedilmemiş veriler kaybolur, diskteki dosyalar ve ayarlar kalır.","powerNote":"Güç etkisi CPU ve disk yükünden tahmin edilir; Windows işlem başına kesin watt değeri vermez.","todayAt":"Bugün {t}","yestAt":"Dün {t}","dateAt":"{d} {t}","ltMin":"bir dakikadan az","dU":"g","hU":"sa","mU":"dk","sU":"sn","mbU":"MB","kbU":"KB/sn","mbpsU":"MB/sn","proc1":"işlem","proc2":"işlem","proc5":"işlem","launching":"“{name}” başlatılıyor…","killing":"“{name}” sonlandırılıyor…","removed":"“{name}” listeden kaldırıldı","copied":"Yol kopyalandı","needName":"Ad ve yol gerekli","added":"Eklendi: {name}","kNotFound":"{name}: işlem bulunamadı (zaten kapalı)","program":"Program","kDone":"{name} tamamen sonlandırıldı","kDoneAdm":"{name} tamamen sonlandırıldı (yönetici haklarıyla)","kCancelled":"Yönetici penceresinde iptal edildi","kDenied":"{name}: {n} işlem kapatılamadı — yönetici hakları gerekli","kLeft":"{name}: kalan işlem — {n}. Tekrar deneyin","uiErr":"Arayüz hatası: {m}","loadErr":"apps.json yüklenemedi"},"fa":{"brand":"پولت Likdom","tagline":"همه برنامه‌ها در دسترس","sections":"بخش‌ها","settings":"تنظیمات","search":"جستجو: بزرگ‌نمایی، pdf، صدا…","runningF":"در حال اجرا","runningT":"فقط برنامه‌های در حال اجرا","noinetF":"بدون اینترنت","noinetT":"فقط برنامه‌هایی که اینترنت لازم ندارند","add":"افزودن","newApp":"برنامه جدید","newAppSub":"بلافاصله در فهرست ظاهر می‌شود و در apps.json ذخیره می‌شود","fName":"نام","fCat":"بخش","fPath":"مسیر .exe یا .lnk","fShort":"کوتاه (یک خط)","fWhy":"این برنامه برای چیست","fTags":"برچسب‌های جستجو (با ویرگول)","fTagsPh":"عکس، بزرگ‌نمایی","fOffline":"بدون اتصال به اینترنت کار می‌کند","cancel":"لغو","setTitle":"تنظیمات","setSub":"زبان، پوسته و دسترس‌پذیری. هر پوسته را می‌توان با هر گزینه بینایی ترکیب کرد. همه چیز روی این رایانه ذخیره می‌شود.","language":"زبان","theme":"پوسته","thDark":"تیره","thLight":"روشن","thHcDark":"کنتراست بالا (تیره)","thHcLight":"کنتراست بالا (روشن)","scale":"اندازه متن","cvd":"دید رنگ","cvdNone":"عادی","cvdRg":"قرمز-سبز","cvdBy":"آبی-زرد","cvdMono":"تک‌رنگ","extra":"بیشتر","borders":"حاشیه‌ها و فوکوس پررنگ‌تر","read":"خواندن آسان‌تر (فاصله بیشتر)","noanim":"حذف انیمیشن‌ها","reset":"بازگشت به پیش‌فرض","done":"انجام شد","resetDone":"تنظیمات به پیش‌فرض بازگشت","cAll":"همه","cAi":"هوش مصنوعی و شبکه‌های عصبی","cPhoto":"عکس و PDF","cNet":"مرورگرها و شبکه","cDev":"توسعه و یادداشت‌ها","cTools":"ابزارها","cFolders":"پوشه‌ها و فایل‌ها","nApps":"{n} برنامه","nNoinet":"{n} بدون اینترنت","pcs":"{n} مورد","bRun":"در حال اجرا","bNoinet":"اینترنت لازم نیست","bInet":"اینترنت لازم است","procsT":"فرایندها: {n}","empty":"چیزی پیدا نشد. واژه دیگری را امتحان کنید یا فیلترها را بردارید.","launch":"اجرا","pick":"یک برنامه را انتخاب کنید","pickHint":"برای اجرا روی کارت دوبار کلیک کنید","openFolder":"باز کردن پوشه","del":"حذف","delQ":"از فهرست حذف شود؟ خود برنامه باقی می‌ماند.","yes":"بله","no":"خیر","why":"این برنامه برای چیست","noDesc":"هنوز توضیحی نیست.","notes":"یادداشت‌ها و راهنما","notesPh":"میانبرها، تنظیمات مفید، نکته‌های خودتان…","saveNote":"ذخیره یادداشت","saved":"✓ ذخیره شد","pathL":"مسیر","copyT":"کپی","notFound":"⚠ فایل در این مسیر پیدا نشد","killAll":"بستن کامل","killT":"بستن برنامه و همه فرایندهای پس‌زمینه آن","killQ":"«{name}» به‌طور کامل بسته شود؟ داده‌های ذخیره‌نشده ممکن است از بین بروند.","killYes":"بستن","live":"اکنون در حال اجرا","startedL":"شروع شده","uptimeL":"مدت اجرا","noData":"بدون داده","ramL":"حافظه (RAM)","procsL":"فرایندها","cpuNowL":"پردازنده اکنون","cpuTotL":"کل زمان پردازنده","powerL":"اثر بر مصرف انرژی ⓘ","diskL":"دیسک اکنون","measuring":"در حال اندازه‌گیری…","pwVeryLow":"بسیار کم","pwLow":"کم","pwMed":"متوسط","pwHigh":"زیاد","winOpen":"پنجره باز است","winOpenN":"پنجره‌های باز: {n}","bgRun":"در پس‌زمینه اجرا می‌شود","doesL":"چه کاری انجام می‌دهد:","ifCloseL":"اگر بسته شود:","defClose":"همه پنجره‌ها و فرایندهای پس‌زمینه بسته می‌شوند؛ داده‌های ذخیره‌نشده از بین می‌روند، فایل‌ها و تنظیمات روی دیسک باقی می‌مانند.","powerNote":"اثر بر مصرف انرژی بر اساس بار پردازنده و دیسک تخمین زده می‌شود؛ ویندوز وات دقیق هر فرایند را ارائه نمی‌دهد.","todayAt":"امروز ساعت {t}","yestAt":"دیروز ساعت {t}","dateAt":"{d} ساعت {t}","ltMin":"کمتر از یک دقیقه","dU":"روز","hU":"ساعت","mU":"دقیقه","sU":"ثانیه","mbU":"مگابایت","kbU":"کیلوبایت/ثانیه","mbpsU":"مگابایت/ثانیه","proc1":"فرایند","proc2":"فرایند","proc5":"فرایند","launching":"در حال اجرای «{name}»…","killing":"در حال بستن «{name}»…","removed":"«{name}» از فهرست حذف شد","copied":"مسیر کپی شد","needName":"نام و مسیر لازم است","added":"افزوده شد: {name}","kNotFound":"{name}: فرایندی پیدا نشد (قبلاً بسته شده)","program":"برنامه","kDone":"{name} به‌طور کامل بسته شد","kDoneAdm":"{name} به‌طور کامل بسته شد (با دسترسی مدیر)","kCancelled":"در پنجره دسترسی مدیر لغو شد","kDenied":"{name}: {n} فرایند بسته نشد — دسترسی مدیر لازم است","kLeft":"{name}: فرایندهای باقی‌مانده — {n}. دوباره تلاش کنید","uiErr":"خطای رابط: {m}","loadErr":"بارگذاری apps.json ممکن نشد"}};
+const LANGS=[["ru","Русский"],["en","English"],["es","Español"],["zh","中文 (简体)"],["de","Deutsch"],["fr","Français"],["ja","日本語"],["tr","Türkçe"],["fa","فارسی"]];
+let LANG=(function(){try{const l=localStorage.getItem("likdom_lang");return I18N[l]?l:"ru"}catch(e){return "ru"}})();
+function t(k,v){let s=(I18N[LANG]&&I18N[LANG][k])||I18N.ru[k]||k;if(v)for(const x in v)s=s.split("{"+x+"}").join(String(v[x]));return s}
+const CATKEY={"Все":"cAll","Нейронки и ИИ":"cAi","Фото и PDF":"cPhoto","Браузеры и сеть":"cNet","Разработка и заметки":"cDev","Утилиты":"cTools","Папки и файлы":"cFolders"};
+const catName=n=>CATKEY[n]?t(CATKEY[n]):n;
+const LOC={ru:"ru-RU",en:"en-US",es:"es-ES",zh:"zh-CN",de:"de-DE",fr:"fr-FR",ja:"ja-JP",tr:"tr-TR",fa:"fa-IR"};
 const CATS=[["Все",'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'],
 ["Нейронки и ИИ",'<path d="M12 3.5l1.8 4.9 4.9 1.8-4.9 1.8L12 16.9l-1.8-4.9-4.9-1.8 4.9-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'],
 ["Фото и PDF",'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="9" cy="9" r="1.8"/><path d="m20.5 15-4.5-4.5L5 20.5"/>'],
@@ -194,57 +327,116 @@ function icon(a){const h=hue(a.name),l=(a.name.match(/[\p{L}\p{N}]/u)||["?"])[0]
  return a.icon?'<img src="/icons/'+esc(encodeURIComponent(String(a.icon)))+'" alt="" onerror="this.outerHTML=this.dataset.m" data-m="'+esc(mono)+'">':mono}
 const kws=a=>Array.isArray(a.keywords)?a.keywords.map(String):[];
 const S=a=>st[a.path]||{running:false,count:0,killable:false};
-const inet=a=>a.offline?'<span class="badge off">Без подключения к интернету</span>':'<span class="badge on-">Требуется интернет</span>';
-const runp=a=>{const s=S(a);return s.running?'<span class="badge run" title="Процессов: '+s.count+'">Запущена</span>':''};
+const inet=a=>a.offline?'<span class="badge off">'+esc(t("bNoinet"))+'</span>':'<span class="badge on-">'+esc(t("bInet"))+'</span>';
+const runp=a=>{const s=S(a);return s.running?'<span class="badge run" title="'+esc(t("procsT",{n:s.count}))+'">'+esc(t("bRun"))+'</span>':''};
 const badge=a=>runp(a)+inet(a);
 function visible(){const w=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
  return apps.map((a,i)=>[a,i]).filter(([a])=>(cat==="Все"||a.category===cat)&&(!offOnly||a.offline)&&(!runOnly||S(a).running)&&
   w.every(x=>[a.name,a.summary,a.description,a.category,kws(a).join(" ")].join(" ").toLowerCase().includes(x)))
-  .sort((x,y)=>x[0].name.localeCompare(y[0].name,"ru"))}
+  .sort((x,y)=>x[0].name.localeCompare(y[0].name,LOC[LANG]))}
 function renderNav(){ $("nav").innerHTML=CATS.map(([n,svg])=>{const c=n==="Все"?apps.length:apps.filter(a=>a.category===n).length;
-  return '<button class="'+(n===cat?"on":"")+'" data-c="'+esc(n)+'"><svg viewBox="0 0 24 24">'+svg+'</svg><span class="nm">'+esc(n)+'</span><span class="pill">'+c+'</span></button>'}).join("");
- $("ftotal").textContent=apps.length+" программ"; $("foff").textContent=apps.filter(a=>a.offline).length+" без подключения к интернету";$("runc").textContent=apps.filter(a=>S(a).running).length}
-function renderGrid(){const v=visible();$("h1").textContent=cat;$("cnt").textContent=v.length+" шт.";
- $("grid").innerHTML=v.length?v.map(([a,i])=>'<div class="card'+(i===sel?" sel":"")+((S(a).running)?" isrun":"")+((S(a).running&&S(a).killable)?" hasx":"")+'" data-i="'+i+'"><div class="sq">'+icon(a)+'</div><div class="ci"><b>'+esc(a.name)+'</b><p>'+esc(a.summary)+'</p><div class="bd">'+badge(a)+'</div></div><button class="play" data-p="'+i+'" title="Запустить"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>'+xbtn(a,i)+'</div>').join("")
-  :'<div class="empty" style="grid-column:1/-1">Ничего не нашлось. Попробуй другое слово или сними фильтры «Запущены» и «Без интернета».</div>'}
+  return '<button class="'+(n===cat?"on":"")+'" data-c="'+esc(n)+'"><svg viewBox="0 0 24 24">'+svg+'</svg><span class="nm">'+esc(catName(n))+'</span><span class="pill">'+c+'</span></button>'}).join("");
+ $("ftotal").textContent=t("nApps",{n:apps.length}); $("foff").textContent=t("nNoinet",{n:apps.filter(a=>a.offline).length});$("runc").textContent=apps.filter(a=>S(a).running).length}
+function renderGrid(){const v=visible();$("h1").textContent=catName(cat);$("cnt").textContent=t("pcs",{n:v.length});
+ $("grid").innerHTML=v.length?v.map(([a,i])=>'<div class="card'+(i===sel?" sel":"")+((S(a).running)?" isrun":"")+((S(a).running&&S(a).killable)?" hasx":"")+'" data-i="'+i+'"><div class="sq">'+icon(a)+'</div><div class="ci"><b>'+esc(a.name)+'</b><p>'+esc(a.summary)+'</p><div class="bd">'+badge(a)+'</div></div><button class="play" data-p="'+i+'" title="'+esc(t("launch"))+'"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>'+xbtn(a,i)+'</div>').join("")
+  :'<div class="empty" style="grid-column:1/-1">'+esc(t("empty"))+'</div>'}
 function renderInsp(){const el=$("insp");const a=apps[sel];
- if(!a){el.innerHTML='<div class="ph"><div><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M9 12h6M12 9v6"/></svg><div>Выбери программу</div><div style="font-size:12px;margin-top:6px">двойной клик по карточке — сразу запуск</div></div></div>';return}
+ if(!a){el.innerHTML='<div class="ph"><div><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M9 12h6M12 9v6"/></svg><div>'+esc(t("pick"))+'</div><div style="font-size:12px;margin-top:6px">'+esc(t("pickHint"))+'</div></div></div>';return}
  el.innerHTML='<div class="ih"><div class="sq">'+icon(a)+'</div><div><h2>'+esc(a.name)+'</h2><div class="tags" id="tags"><span class="badge cat">'+esc(a.category)+'</span>'+badge(a)+'</div></div></div>'+
  '<div class="lrow" id="lrow"></div><div class="confirm kconf" id="kconf" style="display:none"></div>'+
- '<div class="row"><button class="btn ghost" id="fold"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Открыть папку</button><button class="btn danger" id="del"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>Удалить</button></div>'+
- (confirmDel?'<div class="confirm">Убрать из списка? Сама программа останется. <button class="btn danger" id="dy">Да</button><button class="btn ghost" id="dn">Нет</button></div>':'')+
- '<div class="sec"><h3>Зачем эта программа</h3><div class="desc">'+esc(a.description||"Описания пока нет.")+'</div>'+(kws(a).length?'<div class="kw">'+kws(a).map(k=>'<span>'+esc(k)+'</span>').join("")+'</div>':'')+'</div>'+
- '<div class="sec"><h3>Заметки и шпаргалка</h3><textarea id="notes" placeholder="Горячие клавиши, нужные настройки, свои подсказки…">'+esc(a.notes||"")+'</textarea><div class="saverow"><button class="btn ghost" id="sn">Сохранить заметку</button><span class="ok" id="okm">✓ Сохранено</span></div></div>'+
- '<div class="sec"><h3>Путь</h3><div class="path"><span>'+esc(a.path)+'</span><button class="icobtn" id="cp" title="Скопировать"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="9" y="9" width="11.5" height="11.5" rx="2.5"/><path d="M15 9V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V13a2 2 0 0 0 2 2H9"/></svg></button></div>'+(a.exists===false?'<div class="warn">⚠ Файл не найден по этому пути</div>':'')+'</div>';updKill()}
+ '<div class="row"><button class="btn ghost" id="fold"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>'+esc(t("openFolder"))+'</button><button class="btn danger" id="del"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>'+esc(t("del"))+'</button></div>'+
+ (confirmDel?'<div class="confirm">'+esc(t("delQ"))+' <button class="btn danger" id="dy">'+esc(t("yes"))+'</button><button class="btn ghost" id="dn">'+esc(t("no"))+'</button></div>':'')+
+ '<div class="sec live" id="live" style="display:none"></div>'+
+ '<div class="sec"><h3>'+esc(t("why"))+'</h3><div class="desc">'+esc(a.description||t("noDesc"))+'</div>'+(kws(a).length?'<div class="kw">'+kws(a).map(k=>'<span>'+esc(k)+'</span>').join("")+'</div>':'')+'</div>'+
+ '<div class="sec"><h3>'+esc(t("notes"))+'</h3><textarea id="notes" placeholder="'+esc(t("notesPh"))+'">'+esc(a.notes||"")+'</textarea><div class="saverow"><button class="btn ghost" id="sn">'+esc(t("saveNote"))+'</button><span class="ok" id="okm">'+esc(t("saved"))+'</span></div></div>'+
+ '<div class="sec"><h3>'+esc(t("pathL"))+'</h3><div class="path"><span>'+esc(a.path)+'</span><button class="icobtn" id="cp" title="'+esc(t("copyT"))+'"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="9" y="9" width="11.5" height="11.5" rx="2.5"/><path d="M15 9V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V13a2 2 0 0 0 2 2H9"/></svg></button></div>'+(a.exists===false?'<div class="warn">'+esc(t("notFound"))+'</div>':'')+'</div>';updKill()}
 const XB='<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
-function xbtn(a,i){const s=S(a);return s.running&&s.killable?'<button class="xclose" data-x="'+i+'" title="Завершить полностью" aria-label="Завершить полностью">'+XB+'</button>':''}
-function killApp(i){const a=apps[i];if(!a)return;const s=S(a);if(!(s.running&&s.killable))return;send({cmd:"kill",path:a.path});toast("Завершаю «"+a.name+"»…")}
+function xbtn(a,i){const s=S(a);return s.running&&s.killable?'<button class="xclose" data-x="'+i+'" title="'+esc(t("killAll"))+'" aria-label="'+esc(t("killAll"))+'">'+XB+'</button>':''}
+function killApp(i){const a=apps[i];if(!a)return;const s=S(a);if(!(s.running&&s.killable))return;send({cmd:"kill",path:a.path});toast(t("killing",{name:a.name}))}
 function lrowHTML(a){const s=S(a);
- return '<button class="btn primary launch" id="run"><svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M7 4.5v15l12.5-7.5z"/></svg>Запустить</button>'+
-  (s.running&&s.killable?'<button class="kill" id="kill" title="Закрыть программу и все её фоновые процессы"><svg viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M6.8 6.9a7.5 7.5 0 1 0 10.4 0"/></svg>Завершить полностью</button>':'')}
+ return '<button class="btn primary launch" id="run"><svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M7 4.5v15l12.5-7.5z"/></svg>'+esc(t("launch"))+'</button>'+
+  (s.running&&s.killable?'<button class="kill" id="kill" title="'+esc(t("killT"))+'"><svg viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M6.8 6.9a7.5 7.5 0 1 0 10.4 0"/></svg>'+esc(t("killAll"))+'</button>':'')}
 function updKill(){const a=apps[sel];const l=$("lrow");if(!a||!l)return;const s=S(a);
  if(!(s.running&&s.killable))confirmKill=false;
  l.innerHTML=lrowHTML(a);const k=$("kconf");
- if(confirmKill){k.style.display="flex";k.innerHTML='<div>Закрыть «'+esc(a.name)+'» полностью? Несохранённые данные могут пропасть.</div><div class="kacts"><button class="btn kdo" id="ky">Завершить</button><button class="btn ghost" id="kn">Отмена</button></div>'}
+ if(confirmKill){k.style.display="flex";k.innerHTML='<div>'+esc(t("killQ",{name:a.name}))+'</div><div class="kacts"><button class="btn kdo" id="ky">'+esc(t("killYes"))+'</button><button class="btn ghost" id="kn">'+esc(t("cancel"))+'</button></div>'}
  else{k.style.display="none";k.innerHTML=""}
- const t=$("tags");if(t)t.innerHTML='<span class="badge cat">'+esc(a.category)+'</span>'+badge(a)}
-function render(){renderNav();renderGrid();renderInsp();updKill()}
+ const t=$("tags");if(t)t.innerHTML='<span class="badge cat">'+esc(catName(a.category))+'</span>'+badge(a)}
+
+// ---- Вид и доступность ----
+const ADEF={theme:"dark",scale:100,cvd:"none",borders:false,read:false,noanim:false};
+let A=Object.assign({},ADEF,window.__a11y||{});
+function applyA(){const r=document.documentElement;r.setAttribute("data-theme",A.theme);r.setAttribute("data-cvd",A.cvd);r.style.zoom=(A.scale/100);
+ r.classList.toggle("a-borders",!!A.borders);r.classList.toggle("a-read",!!A.read);r.classList.toggle("a-noanim",!!A.noanim);
+ document.querySelectorAll(".seg").forEach(s=>s.querySelectorAll("button").forEach(b=>b.classList.toggle("on",String(A[s.dataset.k])===b.dataset.v)));
+ document.querySelectorAll(".vchk input").forEach(c=>c.checked=!!A[c.dataset.k]);
+ try{localStorage.setItem("likdom_a11y_v1",JSON.stringify(A))}catch(e){}}
+applyA();
+
+// ---- Язык интерфейса ----
+function applyLang(){const r=document.documentElement;r.lang=LANG;r.dir=LANG==="fa"?"rtl":"ltr";
+ document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=t(e.dataset.i18n));
+ document.querySelectorAll("[data-i18n-ph]").forEach(e=>e.placeholder=t(e.dataset.i18nPh));
+ document.querySelectorAll("[data-i18n-title]").forEach(e=>e.title=t(e.dataset.i18nTitle));
+ $("setb").title=t("settings");
+ $("langs").innerHTML=LANGS.map(([c,n])=>'<button data-l="'+c+'" class="'+(c===LANG?"on":"")+'" lang="'+c+'">'+esc(n)+'</button>').join("");
+ const prev=$("fc").value;$("fc").innerHTML=CATS.slice(1).map(([n])=>'<option value="'+esc(n)+'">'+esc(catName(n))+'</option>').join("");if(prev)$("fc").value=prev;
+ try{localStorage.setItem("likdom_lang",LANG)}catch(e){}
+ render()}
+$("langs").onclick=e=>{const b=e.target.closest("button");if(!b)return;LANG=b.dataset.l;applyLang()};
+$("setb").onclick=()=>$("vback").classList.add("show");
+$("viewb").onclick=()=>{$("vback").classList.add("show")};
+$("vclose").onclick=()=>$("vback").classList.remove("show");
+$("vback").onclick=e=>{if(e.target===$("vback"))$("vback").classList.remove("show")};
+$("vreset").onclick=()=>{A=Object.assign({},ADEF);applyA();toast(t("resetDone"))};
+document.querySelectorAll(".seg").forEach(s=>s.onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=s.dataset.k;A[k]=k==="scale"?+b.dataset.v:b.dataset.v;applyA()});
+document.querySelectorAll(".vchk input").forEach(c=>c.onchange=()=>{A[c.dataset.k]=c.checked;applyA()});
+// ---- «Сейчас работает» ----
+const PW={very_low:"pwVeryLow",low:"pwLow",medium:"pwMed",high:"pwHigh"};
+
+const pad=n=>String(n).padStart(2,"0");
+function fmtStart(ms){const d=new Date(ms),n=new Date(),tm=pad(d.getHours())+":"+pad(d.getMinutes());
+ const same=(a,b)=>a.toDateString()===b.toDateString();if(same(d,n))return t("todayAt",{t:tm});
+ const y=new Date(n.getTime()-864e5);if(same(d,y))return t("yestAt",{t:tm});
+ return t("dateAt",{d:pad(d.getDate())+"."+pad(d.getMonth()+1)+(d.getFullYear()!==n.getFullYear()?"."+d.getFullYear():""),t:tm})}
+function fmtDur(ms){const m=Math.max(0,Math.floor((Date.now()-ms)/60000));if(m<1)return t("ltMin");const dd=Math.floor(m/1440),hh=Math.floor(m%1440/60),mm=m%60;
+ return (dd?dd+" "+t("dU")+" ":"")+(hh?hh+" "+t("hU")+" ":"")+(mm||!hh?mm+" "+t("mU"):"")}
+function procsN(n){if(LANG!=="ru")return n+" "+t(n===1?"proc1":"proc5");const x=n%10,y=n%100;return n+" "+(y>10&&y<20?t("proc5"):x===1?t("proc1"):x>1&&x<5?t("proc2"):t("proc5"))}
+function plural(n,a,b,c){const x=n%10,y=n%100;return n+" "+(y>10&&y<20?c:x===1?a:x>1&&x<5?b:c)}
+function liveHTML(a){const s=S(a);if(!s.running)return "";
+ const st=s.started?'<div><small>'+esc(t("startedL"))+'</small><b>'+esc(fmtStart(s.started))+'</b></div><div><small>'+esc(t("uptimeL"))+'</small><b>'+esc(fmtDur(s.started))+'</b></div>':'<div><small>'+esc(t("startedL"))+'</small><b>'+esc(t("noData"))+'</b></div>';
+ const cpu=s.cpu==null?t("measuring"):String(s.cpu).replace(".",LANG==="ru"?",":".")+" %";
+ const state=s.windows>1?t("winOpenN",{n:s.windows}):s.windows===1?t("winOpen"):t("bgRun");
+ return '<h3>'+esc(t("live"))+'</h3><div class="lgrid">'+st+
+  '<div><small>'+esc(t("ramL"))+'</small><b>'+(s.ram_mb!=null?String(s.ram_mb).replace(".",LANG==="ru"?",":".")+" "+esc(t("mbU")):"—")+'</b></div>'+
+  '<div><small>'+esc(t("procsL"))+'</small><b>'+esc(procsN(s.count||0))+'</b></div>'+
+  '<div><small>'+esc(t("cpuNowL"))+'</small><b>'+esc(cpu)+'</b></div>'+
+  '<div><small>'+esc(t("cpuTotL"))+'</small><b>'+(s.cpu_s!=null?String(s.cpu_s).replace(".",LANG==="ru"?",":".")+" "+esc(t("sU")):"—")+'</b></div>'+
+  '<div title="'+esc(t("powerNote"))+'"><small>'+esc(t("powerL"))+'</small><b>'+esc(s.measured?(PW[s.power]?t(PW[s.power]):"—"):t("measuring"))+'</b></div>'+
+  '<div><small>'+esc(t("diskL"))+'</small><b>'+(s.io_kbps==null?esc(t("measuring")):s.io_kbps>=1024?String(Math.round(s.io_kbps/1024*10)/10).replace(".",LANG==="ru"?",":".")+" "+esc(t("mbpsU")):s.io_kbps+" "+esc(t("kbU")))+'</b></div></div>'+
+  '<div class="lstate">'+esc(state)+" · "+esc(procsN(s.count||0))+'</div>'+
+  (a.does?'<div class="lclose"><b>'+esc(t("doesL"))+'</b> '+esc(a.does)+'</div>':'')+
+  '<div class="lclose"><b>'+esc(t("ifCloseL"))+'</b> '+esc((LANG==="ru"&&a.on_close)||t("defClose"))+'</div>'+
+  '<div class="lnote">'+esc(t("powerNote"))+'</div>'}
+function updLive(){const el=$("live");if(!el)return;const a=apps[sel];const htm=a?liveHTML(a):"";
+ if(htm){if(el._h!==htm){el.innerHTML=htm;el._h=htm}el.style.display=""}else{el.style.display="none";el._h=""}}
+function render(){renderNav();renderGrid();renderInsp();updKill();updLive()}
 function save(){send({cmd:"save",apps:apps.map(({exists,...r})=>r)})}
-function launch(i){const a=apps[i];if(!a)return;send({cmd:"launch",path:a.path});toast("Запускаю «"+a.name+"»…");setTimeout(pollStatus,900);setTimeout(pollStatus,2500)}
-function select(i){if(sel!==i){sel=i;confirmDel=false;confirmKill=false}renderGrid();renderInsp();updKill()}
+function launch(i){const a=apps[i];if(!a)return;send({cmd:"launch",path:a.path});toast(t("launching",{name:a.name}));setTimeout(pollStatus,900);setTimeout(pollStatus,2500)}
+function select(i){if(sel!==i){sel=i;confirmDel=false;confirmKill=false}renderGrid();renderInsp();updKill();updLive()}
 function applyStatus(){renderNav();
  document.querySelectorAll("#grid .card").forEach(c=>{const a=apps[+c.dataset.i];if(!a)return;const r=S(a).running;c.classList.toggle("isrun",r);const s=S(a),want=!!(s.running&&s.killable);c.classList.toggle("hasx",want);const xo=c.querySelector(".xclose");if(want&&!xo)c.insertAdjacentHTML("beforeend",xbtn(a,+c.dataset.i));else if(!want&&xo)xo.remove();const b=c.querySelector(".bd");if(b)b.innerHTML=badge(a)});
- if(runOnly)renderGrid();updKill()}
+ if(runOnly)renderGrid();updKill();updLive()}
 function pollStatus(){if(document.hidden)return Promise.resolve();
- return fetch("/status.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{const k=JSON.stringify(d);if(k!==stKey){stKey=k;st=d&&typeof d==="object"?d:{};applyStatus()}}).catch(()=>{})}
+ return fetch("/status.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{const k=JSON.stringify(d);if(k!==stKey){stKey=k;st=d&&typeof d==="object"?d:{};applyStatus()}else updLive()}).catch(()=>{})}
 setInterval(pollStatus,2750);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollStatus()});
-window.killDone=r=>{busyX=null;pollStatus();const a=apps.find(x=>x.path===r.path);const n=a?"«"+a.name+"»":"Программа";
- if(!r.found)toast(n+": процессы не найдены (уже закрыта)");
- else if(!r.remaining)toast(n+(r.elevated?" завершена полностью (с правами администратора)":" завершена полностью"));
- else if(r.cancelled)toast("Отменено в окне прав администратора");
- else if(r.denied)toast(n+": "+r.denied+" проц. не закрылись — нужны права администратора");
- else toast(n+": осталось процессов — "+r.remaining+". Попробуй ещё раз")};
+window.killDone=r=>{busyX=null;pollStatus();const a=apps.find(x=>x.path===r.path);const v={name:a?a.name:t("program")};
+ if(!r.found)toast(t("kNotFound",v));
+ else if(!r.remaining)toast(t(r.elevated?"kDoneAdm":"kDone",v));
+ else if(r.cancelled)toast(t("kCancelled"));
+ else if(r.denied)toast(t("kDenied",{...v,n:r.denied}));
+ else toast(t("kLeft",{...v,n:r.remaining}))};
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;render()}};
 var busyX=null;
 $("grid").onclick=e=>{const x=e.target.closest(".xclose");if(x){e.stopPropagation();e.preventDefault();if(busyX===x.dataset.x)return;busyX=x.dataset.x;x.classList.add("busy");setTimeout(()=>{busyX=null},2500);killApp(+x.dataset.x);return}const p=e.target.closest(".play");if(p){e.stopPropagation();launch(+p.dataset.p);return}const c=e.target.closest(".card");if(c)select(+c.dataset.i)};
@@ -256,28 +448,28 @@ $("insp").onclick=e=>{const id=(e.target.closest("button")||{}).id;const a=apps[
  if(id==="run")launch(sel);
  else if(id==="kill"){confirmKill=true;updKill()}
  else if(id==="kn"){confirmKill=false;updKill()}
- else if(id==="ky"){confirmKill=false;send({cmd:"kill",path:a.path});toast("Завершаю «"+a.name+"»…");updKill()}
+ else if(id==="ky"){confirmKill=false;send({cmd:"kill",path:a.path});toast(t("killing",{name:a.name}));updKill()}
  else if(id==="fold")send({cmd:"open",path:a.path});
  else if(id==="del"){confirmDel=true;renderInsp()}
  else if(id==="dn"){confirmDel=false;renderInsp()}
- else if(id==="dy"){const n=a.name;apps.splice(sel,1);sel=null;confirmDel=false;save();render();toast("«"+n+"» убрана из списка")}
+ else if(id==="dy"){const n=a.name;apps.splice(sel,1);sel=null;confirmDel=false;save();render();toast(t("removed",{name:n}))}
  else if(id==="sn"){a.notes=$("notes").value;save();const o=$("okm");o.classList.add("show");setTimeout(()=>o.classList.remove("show"),1800)}
  else if(id==="cp"){copy(a.path)}};
-function copy(t){const done=()=>toast("Путь скопирован");if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>fb())}else fb();
+function copy(t){const done=()=>toast(t("copied"));if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>fb())}else fb();
  function fb(){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();document.execCommand("copy");x.remove();done()}}
-$("fc").innerHTML=CATS.slice(1).map(([n])=>'<option>'+esc(n)+'</option>').join("");
+$("fc").innerHTML=CATS.slice(1).map(([n])=>'<option value="'+esc(n)+'">'+esc(catName(n))+'</option>').join("");
 function openAdd(){["fn","fp","fs","fd","fk"].forEach(i=>$(i).value="");$("fo").checked=true;if(cat!=="Все")$("fc").value=cat;$("back").classList.add("show");setTimeout(()=>$("fn").focus(),50)}
 function closeAdd(){$("back").classList.remove("show")}
 $("addb").onclick=openAdd;$("mc").onclick=closeAdd;$("back").onclick=e=>{if(e.target===$("back"))closeAdd()};
 $("ms").onclick=()=>{const name=$("fn").value.trim(),path=$("fp").value.trim().replace(/^"+|"+$/g,"");
- if(!name||!path){toast("Нужны название и путь");return}
+ if(!name||!path){toast(t("needName"));return}
  apps.push({name,category:$("fc").value,path,summary:$("fs").value.trim(),description:$("fd").value.trim(),
   keywords:$("fk").value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean),offline:$("fo").checked,notes:"",icon:""});
- sel=apps.length-1;save();closeAdd();render();toast("Добавлено: "+name)};
+ sel=apps.length-1;save();closeAdd();render();toast(t("added",{name}))};
 document.addEventListener("keydown",e=>{
  if(e.ctrlKey&&(e.code==="KeyK")){e.preventDefault();$("q").focus();$("q").select()}
- else if(e.key==="Escape"){if($("back").classList.contains("show"))closeAdd();else if(document.activeElement===$("q")){$("q").value="";q="";renderGrid();$("q").blur()}}
+ else if(e.key==="Escape"){if($("vback").classList.contains("show"))$("vback").classList.remove("show");else if($("back").classList.contains("show"))closeAdd();else if(document.activeElement===$("q")){$("q").value="";q="";renderGrid();$("q").blur()}}
  else if(e.key==="Enter"&&document.activeElement===$("q")){const v=visible();if(v.length===1)launch(v[0][1]);else if(v.length)select(v[0][1])}});
 document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea"))e.preventDefault()});
-window.onerror=(m)=>toast("Ошибка интерфейса: "+m);render();pollStatus();fetch("/api/apps").then(r=>r.json()).then(d=>{apps=Array.isArray(d)?d:[];const v=visible();if(v.length)sel=v[0][1];render();pollStatus()}).catch(e=>{toast("Не удалось загрузить apps.json");render()});
+window.onerror=(m)=>toast(t("uiErr",{m}));applyLang();pollStatus();fetch("/api/apps").then(r=>r.json()).then(d=>{apps=Array.isArray(d)?d:[];const v=visible();if(v.length)sel=v[0][1];render();pollStatus()}).catch(e=>{toast(t("loadErr"));render()});
 </script></body></html>

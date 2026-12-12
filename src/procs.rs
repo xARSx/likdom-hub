@@ -46,6 +46,48 @@ extern "system" {
     fn TerminateProcess(process: *mut c_void, code: u32) -> i32;
     fn GetLastError() -> u32;
     fn WaitForSingleObject(handle: *mut c_void, ms: u32) -> u32;
+    fn GetProcessTimes(process: *mut c_void, created: *mut FileTime, exited: *mut FileTime, kernel: *mut FileTime, user: *mut FileTime) -> i32;
+    fn GetProcessIoCounters(process: *mut c_void, counters: *mut IoCounters) -> i32;
+    fn K32GetProcessMemoryInfo(process: *mut c_void, counters: *mut ProcessMemoryCounters, size: u32) -> i32;
+}
+
+#[repr(C)]
+#[derive(Default, Clone, Copy)]
+struct FileTime {
+    low: u32,
+    high: u32,
+}
+
+impl FileTime {
+    fn ticks(self) -> u64 {
+        ((self.high as u64) << 32) | self.low as u64
+    }
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct IoCounters {
+    read_ops: u64,
+    write_ops: u64,
+    other_ops: u64,
+    read_bytes: u64,
+    write_bytes: u64,
+    other_bytes: u64,
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct ProcessMemoryCounters {
+    cb: u32,
+    page_fault_count: u32,
+    peak_working_set: usize,
+    working_set: usize,
+    quota_peak_paged: usize,
+    quota_paged: usize,
+    quota_peak_nonpaged: usize,
+    quota_nonpaged: usize,
+    pagefile: usize,
+    peak_pagefile: usize,
 }
 
 #[repr(C)]
@@ -77,6 +119,8 @@ extern "system" {
     fn EnumWindows(cb: extern "system" fn(isize, isize) -> i32, lparam: isize) -> i32;
     fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
     fn PostMessageW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> i32;
+    fn IsWindowVisible(hwnd: isize) -> i32;
+    fn GetWindow(hwnd: isize, cmd: u32) -> isize;
 }
 
 #[link(name = "ole32")]
@@ -342,24 +386,167 @@ pub fn target_for(app: &Value) -> Option<Target> {
 
 /// {"<путь из apps.json>": {"running": bool, "count": n, "killable": bool}, ...}
 pub fn status_json(base: &Path) -> Vec<u8> {
+    static PREV: Mutex<Option<Sample>> = Mutex::new(None);
     let text = std::fs::read_to_string(base.join("apps.json")).unwrap_or_else(|_| "[]".into());
     let apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_default();
     let procs = snapshot();
     let mut paths: HashMap<u32, Option<String>> = HashMap::new();
     let me = std::process::id();
+    let now = std::time::Instant::now();
+    let prev = PREV.lock().ok().and_then(|g| g.as_ref().map(|s| Sample { at: s.at, procs: s.procs.clone() }));
+    let mut cur: HashMap<u32, (u64, u64, u64)> = HashMap::new();
+    let windows = visible_window_pids();
     let mut out = Map::new();
     for app in &apps {
         let Some(path) = app.get("path").and_then(Value::as_str) else { continue };
-        let (count, killable) = match target_for(app) {
-            Some(t) => (
-                procs.iter().filter(|p| p.pid != me && matches(&t.matcher, p, &mut paths)).count(),
-                t.killable,
-            ),
-            None => (0, false),
-        };
-        out.insert(path.to_owned(), json!({ "running": count > 0, "count": count, "killable": killable && count > 0 }));
+        let mut v = json!({ "running": false, "count": 0, "killable": false });
+        if let Some(t) = target_for(app) {
+            let pids: Vec<u32> = procs
+                .iter()
+                .filter(|p| p.pid != me && p.pid != 0 && matches(&t.matcher, p, &mut paths))
+                .map(|p| p.pid)
+                .collect();
+            let count = pids.len();
+            v = json!({ "running": count > 0, "count": count, "killable": t.killable && count > 0 });
+            if count > 0 {
+                let i = collect(&pids, prev.as_ref(), now, &windows, &mut cur);
+                let o = v.as_object_mut().unwrap();
+                o.insert("started".into(), i.created_ms.map_or(Value::Null, |x| json!(x)));
+                o.insert("ram_mb".into(), json!((i.ram as f64 / 1_048_576.0 * 10.0).round() / 10.0));
+                o.insert("cpu_s".into(), json!((i.cpu_s * 10.0).round() / 10.0));
+                o.insert("cpu".into(), i.cpu_pct.map_or(Value::Null, |x| json!((x * 10.0).round() / 10.0)));
+                o.insert("io_kbps".into(), i.io_bps.map_or(Value::Null, |x| json!((x / 1024.0).round())));
+                o.insert("windows".into(), json!(i.windows));
+                o.insert("power".into(), json!(power_level(i.cpu_pct, i.io_bps)));
+                o.insert("measured".into(), json!(i.cpu_pct.is_some()));
+            }
+        }
+        out.insert(path.to_owned(), v);
+    }
+    if let Ok(mut g) = PREV.lock() {
+        *g = Some(Sample { at: now, procs: cur });
     }
     serde_json::to_vec(&Value::Object(out)).unwrap_or_else(|_| b"{}".to_vec())
+}
+
+// ---------- «Сейчас работает»: время запуска, память, CPU, диск, окна ----------
+
+struct Sample {
+    at: std::time::Instant,
+    /// pid → (время создания, процессорное время в тиках 100 нс, байты ввода-вывода)
+    procs: HashMap<u32, (u64, u64, u64)>,
+}
+
+struct Info {
+    created_ms: Option<u64>,
+    ram: u64,
+    cpu_s: f64,
+    cpu_pct: Option<f64>,
+    io_bps: Option<f64>,
+    windows: usize,
+}
+
+/// Данные одного процесса; None — нет доступа (например, программа запущена от администратора).
+fn proc_info(pid: u32) -> Option<(u64, u64, u64, u64)> {
+    // SAFETY: хэндл открыт только на чтение сведений и закрывается; структуры нулевые нужного размера.
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return None;
+        }
+        let (mut c, mut e, mut k, mut u) = (FileTime::default(), FileTime::default(), FileTime::default(), FileTime::default());
+        let t_ok = GetProcessTimes(h, &mut c, &mut e, &mut k, &mut u) != 0;
+        let mut io = IoCounters::default();
+        let io_ok = GetProcessIoCounters(h, &mut io) != 0;
+        let mut mem = ProcessMemoryCounters::default();
+        mem.cb = std::mem::size_of::<ProcessMemoryCounters>() as u32;
+        let m_ok = K32GetProcessMemoryInfo(h, &mut mem, mem.cb) != 0;
+        CloseHandle(h);
+        if !t_ok {
+            return None;
+        }
+        let io_bytes = if io_ok { io.read_bytes + io.write_bytes + io.other_bytes } else { 0 };
+        Some((c.ticks(), k.ticks() + u.ticks(), io_bytes, if m_ok { mem.working_set as u64 } else { 0 }))
+    }
+}
+
+static VISIBLE: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+
+extern "system" fn visible_cb(hwnd: isize, _l: isize) -> i32 {
+    // SAFETY: обычные запросы свойств окна.
+    unsafe {
+        // видимое окно верхнего уровня без владельца
+        if IsWindowVisible(hwnd) != 0 && GetWindow(hwnd, 4) == 0 {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            if let Ok(mut v) = VISIBLE.lock() {
+                v.push(pid);
+            }
+        }
+    }
+    1
+}
+
+fn visible_window_pids() -> Vec<u32> {
+    if let Ok(mut v) = VISIBLE.lock() {
+        v.clear();
+    }
+    // SAFETY: см. visible_cb.
+    unsafe {
+        EnumWindows(visible_cb, 0);
+    }
+    VISIBLE.lock().map(|v| v.clone()).unwrap_or_default()
+}
+
+/// FILETIME (100 нс с 1601 года) → миллисекунды Unix.
+fn ft_to_unix_ms(t: u64) -> u64 {
+    (t / 10_000).saturating_sub(11_644_473_600_000)
+}
+
+fn collect(pids: &[u32], prev: Option<&Sample>, now: std::time::Instant, windows: &[u32], cur: &mut HashMap<u32, (u64, u64, u64)>) -> Info {
+    let mut info = Info { created_ms: None, ram: 0, cpu_s: 0.0, cpu_pct: None, io_bps: None, windows: 0 };
+    let mut created_min: Option<u64> = None;
+    let (mut d_cpu, mut d_io, mut comparable) = (0u64, 0u64, 0usize);
+    for &pid in pids {
+        let Some((created, cpu, io, ram)) = proc_info(pid) else { continue };
+        cur.insert(pid, (created, cpu, io));
+        info.ram += ram;
+        info.cpu_s += cpu as f64 / 10_000_000.0;
+        created_min = Some(created_min.map_or(created, |m| m.min(created)));
+        if let Some((pc, pcpu, pio)) = prev.and_then(|s| s.procs.get(&pid)) {
+            if *pc == created {
+                d_cpu += cpu.saturating_sub(*pcpu);
+                d_io += io.saturating_sub(*pio);
+                comparable += 1;
+            }
+        }
+    }
+    info.created_ms = created_min.map(ft_to_unix_ms);
+    info.windows = pids.iter().filter(|p| windows.contains(p)).count();
+    if let (Some(s), true) = (prev, comparable > 0) {
+        let dt = now.duration_since(s.at).as_secs_f64();
+        if dt > 0.2 {
+            let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64;
+            info.cpu_pct = Some((d_cpu as f64 / 10_000_000.0 / dt / cores * 100.0).min(100.0));
+            info.io_bps = Some(d_io as f64 / dt);
+        }
+    }
+    info
+}
+
+/// Оценка влияния на питание, как в Диспетчере задач: по текущей нагрузке CPU и диска. Точные ватты Windows не отдаёт.
+fn power_level(cpu: Option<f64>, io_bps: Option<f64>) -> &'static str {
+    let c = cpu.unwrap_or(0.0);
+    let io = io_bps.unwrap_or(0.0);
+    if c >= 25.0 || io >= 50_000_000.0 {
+        "high"
+    } else if c >= 8.0 || io >= 10_000_000.0 {
+        "medium"
+    } else if c >= 1.5 || io >= 1_000_000.0 {
+        "low"
+    } else {
+        "very_low"
+    }
 }
 
 // ---------- завершение ----------
@@ -552,6 +739,17 @@ mod tests {
         assert_eq!(a, "/F /PID 1234 /PID 56");
         assert!(a.bytes().all(|b| b.is_ascii_digit() || b" /PIDF".contains(&b)));
         assert_eq!(elevated_args(&[0, std::process::id()]), "/F");
+    }
+
+    #[test]
+    fn telemetry_reads_own_process_and_time() {
+        let (created, _cpu, _io, ram) = proc_info(std::process::id()).expect("own process info");
+        assert!(ram > 0);
+        let ms = ft_to_unix_ms(created);
+        let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_millis() as u64;
+        assert!(ms <= now + 1000 && now - ms < 3_600_000, "created={ms} now={now}");
+        assert_eq!(power_level(Some(0.1), Some(0.0)), "very_low");
+        assert_eq!(power_level(Some(30.0), None), "high");
     }
 
     #[test]

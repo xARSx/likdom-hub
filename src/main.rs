@@ -218,6 +218,7 @@ fn main() -> wry::Result<()> {
         .with_title("Пульт Likdom")
         .with_inner_size(LogicalSize::new(1280.0, 800.0))
         .with_min_inner_size(LogicalSize::new(980.0, 600.0))
+        .with_maximized(true)
         .with_theme(Some(Theme::Dark))
         .with_window_icon(Icon::from_resource(1, None).ok())
         .build(&event_loop)
