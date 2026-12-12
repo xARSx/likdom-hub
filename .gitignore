@@ -1,0 +1,8 @@
+/target/
+apps.json
+apps.json.tmp
+icons/
+*.bak
+*.log
+*.tmp
+.DS_Store

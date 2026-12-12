@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Блокнот",
+    "category": "Разработка и заметки",
+    "path": "C:\\Windows\\System32\\notepad.exe",
+    "summary": "Простой текстовый редактор",
+    "description": "Встроенный Блокнот Windows для быстрых заметок и правки текстовых файлов.",
+    "keywords": [
+      "текст",
+      "заметки",
+      "редактор"
+    ],
+    "offline": true,
+    "notes": "",
+    "icon": ""
+  },
+  {
+    "name": "Калькулятор",
+    "category": "Утилиты",
+    "path": "C:\\Windows\\System32\\calc.exe",
+    "summary": "Калькулятор Windows",
+    "description": "Обычный, инженерный и программистский калькулятор, конвертер величин.",
+    "keywords": [
+      "калькулятор",
+      "счёт",
+      "математика"
+    ],
+    "offline": true,
+    "notes": "",
+    "icon": ""
+  },
+  {
+    "name": "Paint",
+    "category": "Фото и PDF",
+    "path": "C:\\Windows\\System32\\mspaint.exe",
+    "summary": "Простой графический редактор",
+    "description": "Встроенный Paint: обрезка, надписи и простые рисунки.",
+    "keywords": [
+      "фото",
+      "рисовать",
+      "картинки"
+    ],
+    "offline": true,
+    "notes": "",
+    "icon": ""
+  },
+  {
+    "name": "Проводник",
+    "category": "Утилиты",
+    "path": "C:\\Windows\\explorer.exe",
+    "summary": "Файлы и папки",
+    "description": "Проводник Windows для работы с файлами и папками.",
+    "keywords": [
+      "файлы",
+      "папки",
+      "поиск"
+    ],
+    "offline": true,
+    "notes": "",
+    "icon": ""
+  }
+]

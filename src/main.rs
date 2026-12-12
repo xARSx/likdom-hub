@@ -1,0 +1,238 @@
+// Пульт Likdom — лёгкий лаунчер программ для Windows на чистом Rust.
+// Окно: tao, интерфейс: системный WebView2 через wry. HTML/CSS/JS вшиты в .exe.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use serde::Deserialize;
+use serde_json::Value;
+use std::borrow::Cow;
+use std::ffi::{c_void, OsStr};
+use std::io;
+use std::os::windows::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
+use tao::dpi::LogicalSize;
+use tao::event::{Event, WindowEvent};
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::platform::windows::IconExtWindows;
+use tao::window::{Icon, Theme, WindowBuilder};
+use wry::http::{header::CONTENT_TYPE, Request, Response};
+use wry::{WebContext, WebViewBuilder};
+
+const INDEX_HTML: &str = include_str!("../ui/index.html");
+const ORIGIN: &str = "http://likdom.localhost/";
+const SW_SHOWNORMAL: i32 = 1;
+
+#[link(name = "shell32")]
+extern "system" {
+    fn ShellExecuteW(
+        hwnd: *mut c_void,
+        operation: *const u16,
+        file: *const u16,
+        parameters: *const u16,
+        directory: *const u16,
+        show_cmd: i32,
+    ) -> isize;
+}
+
+/// События, которые Rust отправляет обратно в интерфейс.
+enum UserEvent {
+    Js(String),
+}
+
+/// Команды из JavaScript: window.ipc.postMessage(JSON.stringify({cmd: ...}))
+#[derive(Deserialize)]
+#[serde(tag = "cmd", rename_all = "snake_case")]
+enum Cmd {
+    Save { apps: Value },
+    Launch { path: String },
+    Open { path: String },
+}
+
+/// Папка, где лежит likdom-hub.exe (рядом apps.json и icons/).
+fn base_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Строка → UTF-16 с завершающим нулём для WinAPI.
+fn wide(s: &OsStr) -> Vec<u16> {
+    s.encode_wide().chain(std::iter::once(0)).collect()
+}
+
+/// Путь допустим, только если в нём нет NUL/управляющих символов и файл реально существует.
+fn checked_path(path: &str) -> io::Result<&Path> {
+    if path.is_empty() || path.chars().any(char::is_control) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "недопустимые символы в пути"));
+    }
+    let p = Path::new(path);
+    if !p.exists() {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "файл не найден"));
+    }
+    Ok(p)
+}
+
+/// Список программ + поле exists (есть ли файл на диске).
+fn apps_json(base: &Path) -> Vec<u8> {
+    let text = std::fs::read_to_string(base.join("apps.json")).unwrap_or_else(|_| "[]".into());
+    let mut apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_default();
+    for app in apps.iter_mut() {
+        let exists = app
+            .get("path")
+            .and_then(Value::as_str)
+            .map(|p| !p.chars().any(char::is_control) && Path::new(p).exists())
+            .unwrap_or(false);
+        if let Some(obj) = app.as_object_mut() {
+            obj.insert("exists".into(), Value::Bool(exists));
+        }
+    }
+    serde_json::to_vec(&apps).unwrap_or_else(|_| b"[]".to_vec())
+}
+
+/// Имя иконки: только [A-Za-z0-9._-], расширение .png, без "..".
+fn safe_icon_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 128
+        && name.to_ascii_lowercase().ends_with(".png")
+        && !name.contains("..")
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-')
+}
+
+fn read_icon(base: &Path, name: &str) -> Option<Vec<u8>> {
+    if !safe_icon_name(name) {
+        return None;
+    }
+    let dir = base.join("icons").canonicalize().ok()?;
+    let file = dir.join(name).canonicalize().ok()?;
+    if !file.starts_with(&dir) {
+        return None;
+    }
+    std::fs::read(file).ok()
+}
+
+/// Отдаём интерфейсу страницу, данные и иконки по адресу http://likdom.localhost/...
+fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
+    match path {
+        "/" | "/index.html" => (200, "text/html; charset=utf-8", INDEX_HTML.as_bytes().to_vec()),
+        "/api/apps" => (200, "application/json; charset=utf-8", apps_json(base)),
+        p if p.starts_with("/icons/") => match read_icon(base, &p["/icons/".len()..]) {
+            Some(bytes) => (200, "image/png", bytes),
+            None => (404, "text/plain", Vec::new()),
+        },
+        _ => (404, "text/plain", Vec::new()),
+    }
+}
+
+/// Сохраняем apps.json атомарно: сначала apps.json.tmp, потом замена.
+fn save_apps(base: &Path, mut apps: Value) -> Result<(), String> {
+    let list = apps.as_array_mut().ok_or("ожидался массив программ")?;
+    for app in list.iter_mut() {
+        if let Some(obj) = app.as_object_mut() {
+            obj.remove("exists");
+        }
+    }
+    let text = serde_json::to_string_pretty(&apps).map_err(|e| e.to_string())?;
+    let tmp = base.join("apps.json.tmp");
+    std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, base.join("apps.json")).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        e.to_string()
+    })
+}
+
+/// Запуск .exe / .lnk / документа через ShellExecuteW — без cmd и без разбора строки оболочкой.
+fn launch(path: &str) -> io::Result<()> {
+    let p = checked_path(path)?;
+    let op = wide(OsStr::new("open"));
+    let file = wide(p.as_os_str());
+    let dir = p.parent().filter(|d| d.is_dir()).map(|d| wide(d.as_os_str()));
+    let dir_ptr = dir.as_ref().map_or(std::ptr::null(), |d| d.as_ptr());
+    // SAFETY: все строки — валидные UTF-16 с завершающим нулём и живут до конца вызова.
+    let code = unsafe {
+        ShellExecuteW(std::ptr::null_mut(), op.as_ptr(), file.as_ptr(), std::ptr::null(), dir_ptr, SW_SHOWNORMAL)
+    };
+    if code <= 32 {
+        return Err(io::Error::other(format!("ShellExecuteW вернул код {code}")));
+    }
+    Ok(())
+}
+
+/// Показать файл в Проводнике. Аргумент передаётся через .arg() — без оболочки.
+fn open_folder(path: &str) -> io::Result<()> {
+    checked_path(path)?;
+    std::process::Command::new("explorer")
+        .arg(format!("/select,{path}"))
+        .spawn()
+        .map(|_| ())
+}
+
+fn handle_ipc(base: &Path, body: &str) -> Option<String> {
+    let cmd: Cmd = match serde_json::from_str(body) {
+        Ok(c) => c,
+        Err(e) => return Some(format!("Ошибка команды: {e}")),
+    };
+    let result = match cmd {
+        Cmd::Save { apps } => save_apps(base, apps).map_err(|e| format!("Не удалось сохранить apps.json: {e}")),
+        Cmd::Launch { path } => launch(&path).map_err(|e| format!("Не удалось запустить: {e}")),
+        Cmd::Open { path } => open_folder(&path).map_err(|e| format!("Не удалось открыть папку: {e}")),
+    };
+    result.err()
+}
+
+fn main() -> wry::Result<()> {
+    let base = base_dir();
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
+    let window = WindowBuilder::new()
+        .with_title("Пульт Likdom")
+        .with_inner_size(LogicalSize::new(1280.0, 800.0))
+        .with_min_inner_size(LogicalSize::new(980.0, 600.0))
+        .with_theme(Some(Theme::Dark))
+        .with_window_icon(Icon::from_resource(1, None).ok())
+        .build(&event_loop)
+        .expect("не удалось создать окно");
+
+    // Профиль WebView2 держим в %LOCALAPPDATA%\LikdomHub, а не рядом с .exe.
+    let data_dir = std::env::var_os("LOCALAPPDATA")
+        .map(|d| PathBuf::from(d).join("LikdomHub").join("WebView2"))
+        .unwrap_or_else(|| base.join("webview-data"));
+    let mut web_context = WebContext::new(Some(data_dir));
+
+    let proto_base = base.clone();
+    let ipc_base = base.clone();
+    let webview = WebViewBuilder::new_with_web_context(&mut web_context)
+        .with_background_color((9, 11, 16, 255))
+        .with_custom_protocol("likdom".into(), move |_id, request: Request<Vec<u8>>| {
+            let (status, mime, body) = route(&proto_base, request.uri().path());
+            Response::builder()
+                .status(status)
+                .header(CONTENT_TYPE, mime)
+                .header("Cache-Control", "no-store")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(Cow::Owned(body))
+                .unwrap_or_else(|_| Response::new(Cow::Borrowed(&[][..])))
+        })
+        // Внутри окна можно открыть только сам Пульт — внешние страницы не получат доступ к IPC.
+        .with_navigation_handler(|url: String| url.starts_with(ORIGIN))
+        .with_ipc_handler(move |request: Request<String>| {
+            if let Some(err) = handle_ipc(&ipc_base, request.body()) {
+                let js = format!("window.toast({})", serde_json::to_string(&err).unwrap_or_default());
+                let _ = proxy.send_event(UserEvent::Js(js));
+            }
+        })
+        .with_url(format!("{ORIGIN}index.html"))
+        .build(&window)?;
+
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+        let _keep_alive = (&window, &web_context);
+        match event {
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *control_flow = ControlFlow::Exit,
+            Event::UserEvent(UserEvent::Js(js)) => {
+                let _ = webview.evaluate_script(&js);
+            }
+            _ => {}
+        }
+    });
+}
