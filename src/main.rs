@@ -140,12 +140,13 @@ fn save_apps(base: &Path, mut apps: Value) -> Result<(), String> {
     })
 }
 
-/// Запуск .exe / .lnk / документа через ShellExecuteW — без cmd и без разбора строки оболочкой.
+/// Запуск .exe / .lnk / документа или открытие папки через ShellExecuteW — без cmd и без разбора строки оболочкой.
 fn launch(path: &str) -> io::Result<()> {
     let p = checked_path(path)?;
     let op = wide(OsStr::new("open"));
     let file = wide(p.as_os_str());
-    let dir = p.parent().filter(|d| d.is_dir()).map(|d| wide(d.as_os_str()));
+    // Для папки рабочий каталог не нужен (Проводник откроет её сам); для файла — его папка.
+    let dir = if p.is_dir() { None } else { p.parent().filter(|d| d.is_dir()).map(|d| wide(d.as_os_str())) };
     let dir_ptr = dir.as_ref().map_or(std::ptr::null(), |d| d.as_ptr());
     // SAFETY: все строки — валидные UTF-16 с завершающим нулём и живут до конца вызова.
     let code = unsafe {
