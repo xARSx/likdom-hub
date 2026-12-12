@@ -47,9 +47,13 @@ enum Cmd {
     Open { path: String },
     /// «Завершить полностью»: путь обязан быть в apps.json, имя процесса из IPC не принимается.
     Kill { path: String },
+    /// «Проверка на майнеры»: завершить процесс по PID — только если он в последнем списке подозрительных.
+    KillPid { pid: u32 },
 }
 
 mod procs;
+mod stats;
+mod sysinfo;
 use procs::{kill_target, status_json, target_for, KillReport};
 
 /// Запуск «Завершить полностью» в отдельном потоке: окно не зависает, пока процессы закрываются.
@@ -70,6 +74,20 @@ fn start_kill(base: &Path, path: &str, proxy: &EventLoopProxy<UserEvent>) -> Res
         let KillReport { found, remaining, denied, elevated, cancelled } = kill_target(&target);
         let payload = serde_json::json!({ "path": path, "found": found, "remaining": remaining, "denied": denied, "elevated": elevated, "cancelled": cancelled });
         let _ = proxy.send_event(UserEvent::Js(format!("window.killDone({payload})")));
+    });
+    Ok(())
+}
+
+/// Завершение подозрительного процесса из «Проверки на майнеры» в отдельном потоке.
+fn start_kill_pid(pid: u32, proxy: &EventLoopProxy<UserEvent>) -> Result<(), String> {
+    if !sysinfo::flagged_pid(pid) {
+        return Err("этого процесса нет в списке подозрительных".into());
+    }
+    let proxy = proxy.clone();
+    std::thread::spawn(move || {
+        let KillReport { found, remaining, denied, elevated, cancelled } = procs::kill_pid(pid);
+        let payload = serde_json::json!({ "pid": pid, "found": found, "remaining": remaining, "denied": denied, "elevated": elevated, "cancelled": cancelled });
+        let _ = proxy.send_event(UserEvent::Js(format!("window.pidKillDone({payload})")));
     });
     Ok(())
 }
@@ -143,6 +161,14 @@ fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
         "/" | "/index.html" => (200, "text/html; charset=utf-8", INDEX_HTML.as_bytes().to_vec()),
         "/api/apps" => (200, "application/json; charset=utf-8", apps_json(base)),
         "/status.json" => (200, "application/json; charset=utf-8", status_json(base)),
+        "/system-specs.json" => (200, "application/json; charset=utf-8", sysinfo::specs_json()),
+        "/system-live.json" => (200, "application/json; charset=utf-8", sysinfo::live_json()),
+        "/miners.json" => (200, "application/json; charset=utf-8", sysinfo::miners_json()),
+        "/stats.json" => (200, "application/json; charset=utf-8", stats::stats_json()),
+        "/installed.json" | "/installed-refresh.json" => {
+            let v = sysinfo::installed_json(path == "/installed-refresh.json");
+            (200, "application/json; charset=utf-8", serde_json::to_vec(&v).unwrap_or_default())
+        }
         p if p.starts_with("/icons/") => match read_icon(base, &p["/icons/".len()..]) {
             Some(bytes) => (200, "image/png", bytes),
             None => (404, "text/plain", Vec::new()),
@@ -205,12 +231,15 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
         Cmd::Launch { path } => launch(&path).map_err(|e| format!("Не удалось запустить: {e}")),
         Cmd::Open { path } => open_folder(&path).map_err(|e| format!("Не удалось открыть папку: {e}")),
         Cmd::Kill { path } => start_kill(base, &path, proxy),
+        Cmd::KillPid { pid } => start_kill_pid(pid, proxy),
     };
     result.err()
 }
 
 fn main() -> wry::Result<()> {
     let base = base_dir();
+    sysinfo::start();
+    stats::start(base.clone());
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 

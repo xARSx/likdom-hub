@@ -2,13 +2,13 @@
 
 **Все программы под рукой — в одном лёгком окне.** Пульт Likdom — нативный лаунчер для Windows на чистом Rust. Он собирает установленные программы по разделам, показывает, какие из них сейчас работают, сколько памяти и процессора они занимают, и умеет закрывать их полностью одной кнопкой.
 
-> **English:** Likdom Hub is a tiny native Windows launcher written in pure Rust (`tao` + `wry` on the system WebView2). It groups your apps, shows which ones are running with live telemetry (uptime, RAM, CPU, disk, power-impact estimate), can end an app completely with one click (with a UAC fallback for elevated apps), and includes a combinable vision-accessibility suite and 9 UI languages including right-to-left Persian. The `.exe` is about 0.74 MB, opens no ports, sends no telemetry and never adds itself to autostart.
+> **English:** Likdom Hub is a tiny native Windows launcher written in pure Rust (`tao` + `wry` on the system WebView2). It groups your apps, shows which ones are running with live telemetry (uptime, RAM, CPU, disk, power-impact estimate), can end an app completely with one click (with a UAC fallback for elevated apps), and includes a combinable vision-accessibility suite and 9 UI languages including right-to-left Persian. It also has a built-in Task-Manager-style PC monitor with a full hardware passport (every RAM stick, CPU, GPU, network, battery health with clearly labelled measured vs estimated runtime, real ACPI temperatures), a heuristic crypto-miner process check, RAM-only 24-hour usage statistics (nothing written to disk) and a list of all installed programs with one-click "add to Pult". The `.exe` is about 0.85 MB, opens no ports, sends no telemetry and never adds itself to autostart.
 
 ## Почему Rust, а не Electron
 
 | | Пульт Likdom | Типичный лаунчер на Electron |
 |---|---|---|
-| Размер программы | **~0,74 МБ** | часто 150–250 МБ вместе с Chromium |
+| Размер программы | **~0,85 МБ** | часто 150–250 МБ вместе с Chromium |
 | Движок интерфейса | системный WebView2, уже есть в Windows 10/11 | свой Chromium в комплекте |
 | Сеть | портов нет, телеметрии нет | зависит от приложения |
 | Запуск программ | напрямую через WinAPI `ShellExecuteW` | часто через оболочку |
@@ -43,6 +43,22 @@
 - **Цветовосприятие**: обычное, красно-зелёный, сине-жёлтый, монохром.
 - **Дополнительно**: усиленные рамки и фокус, облегчённое чтение, убрать анимации.
 - Любая тема сочетается с любыми настройками зрения. Всё хранится локально и применяется сразу, без мигания. «Сбросить к стандарту» возвращает исходный вид.
+
+### Новое в v0.5.0: монитор ПК и «паспорт железа»
+Клик по пустому месту (или **Esc**) — и справа вместо карточки программы открывается **монитор компьютера в стиле Диспетчера задач**:
+- **Нагрузка в реальном времени** (каждые ~2 с и только пока панель на экране): процессор (% и текущая частота), память (занято / всего), видеокарта (как в Диспетчере задач — по движкам GPU), диск (занятость, чтение/запись), сеть (↓/↑ по активному адаптеру), время работы ПК.
+- **Паспорт железа**: точная модель процессора, ядра/потоки, базовая частота и кэш; **каждая планка памяти отдельно** (слот, объём, DDR-тип, SO-DIMM/DIMM, паспортная и фактическая частота, производитель, партномер, сколько слотов занято); видеокарта, видеопамять и драйвер; сетевые адаптеры (Wi-Fi/Ethernet/VPN, скорость связи, IP, сигнал Wi-Fi); накопители.
+- **Батарея и питание**: заряд и состояние (от сети / заряжается / от батареи), сколько осталось — **с честными пометками «замер» и «оценка»** (оценка Windows, расчёт по текущему разряду, оценка Windows по истории для полного заряда), модель, производитель, химия, паспортная и текущая ёмкость, износ, циклы заряда, схема питания, режим экономии. Мощность блока питания Windows не сообщает — Пульт так и пишет.
+- **Температура и охлаждение**: реальные датчики ACPI и тепловое ограничение частоты. Если Windows/BIOS не отдают обороты вентилятора или температуру ядер без драйвера администратора — Пульт прямо говорит об этом и **никогда не выдумывает значения**.
+- **Проверка на майнеры**: эвристический просмотр **всех** процессов — известные имена майнеров (xmrig, t-rex, lolminer, nbminer и др.), системные имена (svchost, lsass, explorer…) вне папки Windows, признаки майнинга в командной строке (stratum+tcp, --donate-level, randomx, kawpow…), скрытые процессы с высокой нагрузкой из Temp/Downloads/AppData. Подозрительный процесс можно завершить кнопкой (с запросом UAC при необходимости); Kaspersky и системные файлы Windows не трогаются никогда. Это дополнение к антивирусу, а не замена.
+
+### Новое в v0.5.0: статистика за 24 часа — без записи на диск
+Кнопка **Статистика** в шапке: доля времени по программам и по разделам (полосы и «31% Claude · 25% ChatGPT · 20% Grok…»), общее время, число запусков, сколько программа работала с окном и сколько в фоне. Вкладки **1 ч / 6 ч / 24 ч**.
+- Всё хранится **только в оперативной памяти**, пока открыт Пульт; **никаких файлов истории**.
+- Для уже запущенных программ время сразу берётся из времени старта процесса в Windows (в пределах 24 ч), поэтому цифры есть с первой секунды; закрытые за это время программы тоже учитываются.
+
+### Новое в v0.5.0: все установленные программы
+Кнопка **Все программы** открывает полный список установленного ПО (реестр Windows — машинные и пользовательские записи — и приложения Microsoft Store) с мгновенным поиском, издателем и версией. Видно, что уже есть в Пульте, а кнопка **+ В Пульт** добавляет программу в один клик (если путь к .exe неизвестен — открывается заполненная форма). Основная сетка при этом остаётся чистой.
 
 ## Сборка
 
@@ -86,6 +102,10 @@ copy apps.example.json target\release\apps.json
 
 Только WinAPI (`CreateToolhelp32Snapshot`, `QueryFullProcessImageNameW`, `GetProcessTimes`, `K32GetProcessMemoryInfo`, `GetProcessIoCounters`) — без `tasklist` и PowerShell. Для `.exe` сверяются имя и полный путь; для `.lnk` цель читается через COM `IShellLinkW`; ярлыки Microsoft Store распознаются по идентификатору пакета. Статус отдаётся интерфейсу как JSON по `http://likdom.localhost/status.json`.
 
+## Монитор ПК: откуда данные
+
+Живые метрики — WinAPI и счётчики производительности PDH (`GetSystemTimes`, `GlobalMemoryStatusEx`, `GetSystemPowerStatus`, `CallNtPowerInformation`, `GPU Engine`, `PhysicalDisk`, `Network Interface`, `Thermal Zone Information`). Паспорт железа, список установленных программ и проверка на майнеры собираются скрытым процессом PowerShell (CIM/WMI, реестр, `powercfg`) в фоновом потоке, без окон и без прав администратора; результат держится только в памяти.
+
 ## Безопасность
 
 - Запуск через `ShellExecuteW`, без `cmd.exe`; путь проверяется.
@@ -93,6 +113,8 @@ copy apps.example.json target\release\apps.json
 - Навигация WebView ограничена `http://likdom.localhost/`, строгая Content-Security-Policy, экранирование всех пользовательских полей.
 - Иконки отдаются только из `icons\` с проверкой имени и пути.
 - `apps.json` сохраняется атомарно.
+- Завершить процесс из «Проверки на майнеры» можно только по PID из последнего списка подозрительных; Kaspersky (`avp.exe`, `avpui.exe`, `kpm.exe`) и файлы из `System32`/`SysWOW64` защищены.
+- Статистика использования не пишется на диск.
 - Нет сетевых портов, телеметрии и автозапуска.
 
 ## Лицензия

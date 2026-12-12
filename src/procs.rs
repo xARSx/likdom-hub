@@ -682,6 +682,59 @@ pub fn kill_target(t: &Target) -> KillReport {
     }
 }
 
+// ---------- для «Статистики» и «Проверки на майнеры» ----------
+
+/// Для каждой программы из apps.json: (путь, запущена, есть видимое окно, самое раннее время старта процесса, unix ms).
+pub fn running_apps(base: &Path) -> Vec<(String, bool, bool, Option<u64>)> {
+    let text = std::fs::read_to_string(base.join("apps.json")).unwrap_or_else(|_| "[]".into());
+    let apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_default();
+    let procs = snapshot();
+    let windows = visible_window_pids();
+    let me = std::process::id();
+    let mut paths: HashMap<u32, Option<String>> = HashMap::new();
+    let mut out = Vec::new();
+    for app in &apps {
+        let Some(path) = app.get("path").and_then(Value::as_str) else { continue };
+        let Some(t) = target_for(app) else {
+            out.push((path.to_owned(), false, false, None));
+            continue;
+        };
+        let pids: Vec<u32> = procs
+            .iter()
+            .filter(|p| p.pid != me && p.pid != 0 && matches(&t.matcher, p, &mut paths))
+            .map(|p| p.pid)
+            .collect();
+        let started = pids.iter().filter_map(|&p| proc_info(p).map(|i| ft_to_unix_ms(i.0))).min();
+        let win = pids.iter().any(|p| windows.contains(p));
+        out.push((path.to_owned(), !pids.is_empty(), win, started));
+    }
+    out
+}
+
+/// Завершение одного подозрительного процесса по PID (Kaspersky и системные файлы Windows не трогаем никогда).
+pub fn kill_pid(pid: u32) -> KillReport {
+    let none = KillReport { found: 0, remaining: 0, denied: 0, elevated: false, cancelled: false };
+    if pid <= 4 || pid == std::process::id() {
+        return none;
+    }
+    let Some(p) = snapshot().into_iter().find(|p| p.pid == pid) else { return none };
+    let name = p.name.to_lowercase();
+    let sys = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into()).to_lowercase();
+    let img = image_path(pid).unwrap_or_default().to_lowercase();
+    if PROTECTED.contains(&name.as_str()) || img.starts_with(&format!("{sys}\\system32\\")) || img.starts_with(&format!("{sys}\\syswow64\\")) || img == format!("{sys}\\explorer.exe") {
+        return KillReport { found: 1, remaining: 1, denied: 1, elevated: false, cancelled: false };
+    }
+    match terminate(pid) {
+        Ok(()) => KillReport { found: 1, remaining: 0, denied: 0, elevated: false, cancelled: false },
+        Err(e) if e == ERROR_ACCESS_DENIED => match elevated_taskkill(&[pid]) {
+            Elevated::Done => KillReport { found: 1, remaining: 0, denied: 0, elevated: true, cancelled: false },
+            Elevated::Cancelled => KillReport { found: 1, remaining: 1, denied: 0, elevated: false, cancelled: true },
+            Elevated::Failed => KillReport { found: 1, remaining: 1, denied: 1, elevated: false, cancelled: false },
+        },
+        Err(_) => KillReport { found: 1, remaining: 1, denied: 0, elevated: false, cancelled: false },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
