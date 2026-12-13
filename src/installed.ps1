@@ -15,4 +15,19 @@ Get-AppxPackage | ? { -not $_.IsFramework -and $_.SignatureKind -ne 'System' -an
  if(-not $app){ return }
  $key=$dn.ToLower()
  if(-not $r.ContainsKey($key)){ $r[$key]=[ordered]@{name=$dn; publisher=($_.Publisher -replace '^CN=([^,]+).*','$1'); version=[string]$_.Version; location=[string]$_.InstallLocation; exe=$null; src='store'} } }
+# Ярлыки меню «Пуск» (общие и пользователя): программы без записи в реестре, переносные, веб-приложения Chrome/Edge.
+$have=@{}; foreach($v in $r.Values){ if($v.exe){ $have[$v.exe.ToLower()]=1 } }
+$sh=New-Object -ComObject WScript.Shell
+$sm="$env:ProgramData\Microsoft\Windows\Start Menu\Programs","$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
+$skip='\\(Startup|Administrative Tools|Accessibility|Accessories|System Tools|Windows Kits|Windows PowerShell|Visual Studio Tools|Maintenance)\\'
+Get-ChildItem -LiteralPath $sm -Recurse -Filter *.lnk | ? { $_.FullName -notmatch $skip } | % {
+ $l=$sh.CreateShortcut($_.FullName); $t=[string]$l.TargetPath; $a=[string]$l.Arguments
+ $web=($t -match '(_proxy|chrome|msedge)\.exe$') -and ($a -match '--app-id=')
+ if(-not $web -and ($t -notmatch '\.exe$' -or $t -match 'unins|uninstall|setup|installer|helper|crashpad' -or -not (Test-Path -LiteralPath $t))){ return }
+ if(-not $web -and ($have.ContainsKey($t.ToLower()) -or $t -like "$env:windir\*" -or $t -match 'likdom-hub\.exe$')){ return }
+ $n=$_.BaseName.Trim(); $key=$n.ToLower()
+ if($n -match 'uninstall|удалить|удаление|readme|help|справка|website|сайт'){ return }
+ if($r.ContainsKey($key)){ if(-not $r[$key].exe){ $r[$key].exe=$_.FullName }; return }
+ if(-not $web){ $have[$t.ToLower()]=1 }
+ $r[$key]=[ordered]@{name=$n; publisher=''; version=''; location=[IO.Path]::GetDirectoryName($t); exe=$_.FullName; src=$(if($_.FullName -like "$env:APPDATA*"){'user'}else{'machine'})} }
 @($r.Values | Sort-Object { $_.name }) | ConvertTo-Json -Depth 3 -Compress

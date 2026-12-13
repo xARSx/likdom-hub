@@ -135,7 +135,8 @@ pub fn first_run(base: &std::path::Path) {
         if exe.to_lowercase().contains("\\package cache\\") {
             continue;
         }
-        if exe.is_empty() || !exe.to_lowercase().ends_with(".exe") || !std::path::Path::new(&exe).is_file() {
+        let low = exe.to_lowercase();
+        if !(low.ends_with(".exe") || low.ends_with(".lnk")) || !std::path::Path::new(&exe).is_file() {
             continue;
         }
         let name = clean_name(&g("name"));
