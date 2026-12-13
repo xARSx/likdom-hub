@@ -331,10 +331,22 @@ fn b64(data: &[u8]) -> String {
 }
 
 pub fn run_ps(script: &str, timeout: Duration) -> Option<Value> {
+    // v0.5.2: длинные скрипты не помещаются в командную строку -EncodedCommand (лимит ~32 КБ), поэтому запускаем их из временного файла.
+    let tmp = if script.len() > 6000 {
+        let p = std::env::temp_dir().join(format!("likdom-ps-{}-{}.ps1", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos())));
+        let mut bytes = vec![0xEF, 0xBB, 0xBF];
+        bytes.extend_from_slice(script.as_bytes());
+        if std::fs::write(&p, bytes).is_ok() { Some(p) } else { None }
+    } else {
+        None
+    };
     let utf16: Vec<u8> = script.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
     let sys = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
     let mut child = Command::new(format!("{sys}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"))
-        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", &b64(&utf16)])
+        .args(match &tmp {
+            Some(p) => vec!["-NoProfile".to_string(), "-NonInteractive".to_string(), "-ExecutionPolicy".to_string(), "Bypass".to_string(), "-File".to_string(), p.to_string_lossy().into_owned()],
+            None => vec!["-NoProfile".to_string(), "-NonInteractive".to_string(), "-ExecutionPolicy".to_string(), "Bypass".to_string(), "-EncodedCommand".to_string(), b64(&utf16)],
+        })
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -360,6 +372,9 @@ pub fn run_ps(script: &str, timeout: Duration) -> Option<Value> {
         }
     }
     let bytes = reader.join().ok()?;
+    if let Some(p) = &tmp {
+        let _ = std::fs::remove_file(p);
+    }
     let text = String::from_utf8_lossy(&bytes);
     serde_json::from_str(text.trim().trim_start_matches('\u{feff}')).ok()
 }

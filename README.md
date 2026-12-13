@@ -1,10 +1,10 @@
-# Панель управления · Control Panel — лёгкий лаунчер и монитор ПК для Windows (v0.5.1)
+# Панель управления · Control Panel — лёгкий лаунчер и монитор ПК для Windows (v0.5.2)
 
 **Все программы под рукой — и весь компьютер как на ладони.** «Панель управления» (ранее «Пульт Likdom») — нативный лаунчер для Windows на чистом Rust (меньше 1 МБ). Он собирает программы по разделам, показывает, какие из них сейчас работают, и закрывает их полностью одной кнопкой. А когда программа не выбрана, правая панель превращается в монитор ПК: нагрузка, паспорт железа, батарея с мощностью заряда и разряда в ваттах, температура и проверка процессов на майнеры.
 
-![version](https://img.shields.io/badge/version-0.5.1-5B8CFF) ![rust](https://img.shields.io/badge/Rust-native-orange) ![windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![size](https://img.shields.io/badge/size-%3C1%20MB-34D399) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![version](https://img.shields.io/badge/version-0.5.2-5B8CFF) ![rust](https://img.shields.io/badge/Rust-native-orange) ![windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![size](https://img.shields.io/badge/size-%3C1%20MB-34D399) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
-> **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom») v0.5.1 is a tiny native Windows launcher and PC monitor written in pure Rust (`tao` + `wry` on the system WebView2). It groups your apps, shows which ones are running with live telemetry, and can end an app completely with one click (UAC fallback for elevated apps). Clicking empty space opens a Task-Manager-style PC monitor with a full hardware passport (every RAM stick, CPU, GPU, network), battery health and **live battery power in watts** (+ charging / − discharging), real ACPI temperatures and a heuristic crypto-miner process check. It also has RAM-only 24-hour usage statistics (nothing written to disk), a list of all installed programs with smart one-click "add to Pult", **zero-config first run** that builds a clean, auto-categorized launcher on a fresh PC, a vision-accessibility suite and 9 UI languages including right-to-left Persian. The `.exe` is under 1 MB, opens no ports, sends no telemetry and never adds itself to autostart.
+> **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom») v0.5.2 is a tiny native Windows launcher and PC monitor written in pure Rust (`tao` + `wry` on the system WebView2). New in v0.5.2: multilingual smart search (type «обсидиан», «гигакод», «ابسیدین», 「オブシディアン」 or 黑曜石 to find Obsidian / GigaCode — transliteration, phonetics, wrong keyboard layout and native-name dictionary, in both search boxes), plus new PC-monitor cards: System (motherboard, BIOS), Display & monitors (EDID model, size, resolution, refresh rate, scaling, connection) and Audio & peripherals. It groups your apps, shows which ones are running with live telemetry, and can end an app completely with one click (UAC fallback for elevated apps). Clicking empty space opens a Task-Manager-style PC monitor with a full hardware passport (every RAM stick, CPU, GPU, network), battery health and **live battery power in watts** (+ charging / − discharging), real ACPI temperatures and a heuristic crypto-miner process check. It also has RAM-only 24-hour usage statistics (nothing written to disk), a list of all installed programs with smart one-click "add to Pult", **zero-config first run** that builds a clean, auto-categorized launcher on a fresh PC, a vision-accessibility suite and 9 UI languages including right-to-left Persian. The `.exe` is under 1 MB, opens no ports, sends no telemetry and never adds itself to autostart.
 
 ## Почему Rust, а не Electron
 
@@ -19,7 +19,7 @@
 
 ### Запуск и порядок
 - Разделы слева: «Нейронки и ИИ», «Фото и PDF», «Браузеры и сеть», «Разработка и заметки», «Утилиты», «Папки и файлы», со счётчиками.
-- Поиск по названию, описанию и тегам, **Ctrl+K**, Enter запускает единственный результат.
+- Поиск по названию, описанию и тегам — в том числе на другом языке и в другой раскладке (см. v0.5.2), **Ctrl+K**, Enter запускает единственный результат.
 - Карточки с настоящими иконками; двойной клик или ▶ — запуск. Окно открывается **развёрнутым на весь экран**.
 - Правая панель: описание, заметки и шпаргалка, путь с копированием, «Запустить», «Открыть папку», «Удалить». Добавление программ — кнопкой «+ Добавить».
 
@@ -45,6 +45,21 @@
 - **Цветовосприятие**: обычное, красно-зелёный, сине-жёлтый, монохром.
 - **Дополнительно**: усиленные рамки и фокус, облегчённое чтение, убрать анимации.
 - Любая тема сочетается с любыми настройками зрения. Всё хранится локально и применяется сразу, без мигания. «Сбросить к стандарту» возвращает исходный вид.
+
+### Новое в v0.5.2: многоязычный умный поиск
+Пишите название программы на своём языке — поиск поймёт. Работает и в главном поиске, и в окне **Все программы**:
+- **Транслитерация**: `обсидиан` → Obsidian, `гигакод` → GigaCode, `телеграм` → Telegram; персидский `ابسیدین` / `گیگاکد`; японская кана `オブシディアン` / `ギガコード` / `クローム`.
+- **Фонетика**: разные написания одного звучания сводятся к общей форме — `клод` ↔ Claude, `хром` ↔ Chrome, `ворд` ↔ Word, `эксель` ↔ Excel. Для персидского и японского, где гласные пропускаются или добавляются, сравнивается «скелет» согласных.
+- **Неверная раскладка**: `щиышвшфт` (набрано в русской раскладке вместо `obsidian`) и `пшпфсщву` (`gigacode`) тоже находят программу.
+- **Диакритика**: `obsidián`, `télégram`, `GİGACODE`.
+- **Словарь родных названий**, особенно для китайского: `黑曜石` → Obsidian, `谷歌` → Chrome, `电报` → Telegram, `记事本` → Блокнот; `блокнот`, `калькулятор`, `проводник` и др.
+- Обычный поиск по подстроке сохранён; короткие запросы (1–2 символа) ищутся только напрямую, без фонетических догадок.
+
+### Новое в v0.5.2: экран и мониторы, звук и периферия, плата и BIOS
+В мониторе ПК справа появились новые карточки (данные Windows без прав администратора, отсутствующие поля не выдумываются):
+- **Система** — модель компьютера, ОС, материнская плата, версия и дата BIOS, версия SMBIOS.
+- **Экран и мониторы** — для каждого активного монитора: производитель и модель панели (по EDID), год выпуска, диагональ и физический размер, разрешение с классом (Full HD, QHD / 2K, 4K UHD…), частота обновления, глубина цвета, масштаб Windows, ориентация, основной/дополнительный, тип подключения (встроенный eDP, HDMI, DisplayPort, USB-C, VGA, DVI).
+- **Звук и периферия** (сворачиваемая) — звуковые устройства, устройства воспроизведения и микрофоны, мышь и тачпад, клавиатура, камера, Bluetooth-адаптер и сопряжённые устройства.
 
 ### Новое в v0.5.1: умные разделы и первый запуск без настройки
 - **Умная автокатегоризация** (Rust, `src/categorize.rs`): по названию, издателю и пути программа попадает в один из 10 разделов — «Браузеры», «ИИ и ассистенты», «Разработка», «Мессенджеры», «Офис и документы», «Графика и видео», «Музыка и медиа», «Игры», «Облако и файлы», «Система и утилиты». Названия разделов переведены на все 9 языков. Уже существующие разделы в `apps.json` не меняются и остаются в боковой панели.
