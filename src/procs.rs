@@ -112,6 +112,7 @@ struct ShellExecuteInfoW {
 #[link(name = "shell32")]
 extern "system" {
     fn ShellExecuteExW(info: *mut ShellExecuteInfoW) -> i32;
+    fn SHGetPropertyStoreForWindow(hwnd: isize, iid: *const Guid, out: *mut *mut c_void) -> i32;
 }
 
 #[link(name = "user32")]
@@ -127,6 +128,7 @@ extern "system" {
 extern "system" {
     fn CoInitializeEx(reserved: *mut c_void, flags: u32) -> i32;
     fn CoCreateInstance(clsid: *const Guid, outer: *mut c_void, ctx: u32, iid: *const Guid, out: *mut *mut c_void) -> i32;
+    fn PropVariantClear(pv: *mut [u64; 3]) -> i32;
 }
 
 /// Общие «хосты»: по ним нельзя судить, что запущена именно эта программа, и закрывать их нельзя.
@@ -143,6 +145,9 @@ pub enum Matcher {
     Exe { name: String, path: Option<String> },
     /// Приложение из Microsoft Store (MSIX): имя пакета и ID издателя из AUMID.
     Package { name: String, publisher: String },
+    /// Веб-приложение Chrome/Edge (ярлык chrome_proxy.exe --app-id=…): своего процесса нет,
+    /// окно живёт в процессе браузера — узнаём его по AppUserModelID окна «…_crx_<app-id>…».
+    WebApp { app_id: String },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -228,6 +233,7 @@ fn matches(m: &Matcher, p: &Proc, paths: &mut HashMap<u32, Option<String>>) -> b
                 },
             }
         }
+        Matcher::WebApp { .. } => false, // по окнам, см. pids_of
         Matcher::Package { name, publisher } => paths
             .entry(p.pid)
             .or_insert_with(|| image_path(p.pid))
@@ -237,9 +243,105 @@ fn matches(m: &Matcher, p: &Proc, paths: &mut HashMap<u32, Option<String>>) -> b
 }
 
 fn matching_pids(m: &Matcher, procs: &[Proc]) -> Vec<u32> {
+    let web = if matches!(m, Matcher::WebApp { .. }) { web_windows(procs) } else { Vec::new() };
+    pids_of(m, procs, &mut HashMap::new(), &web)
+}
+
+/// PID программы: для веб-приложения — процессы браузера, у которых есть её окно; иначе — по имени/пути/пакету.
+fn pids_of(m: &Matcher, procs: &[Proc], paths: &mut HashMap<u32, Option<String>>, web: &[(u32, String)]) -> Vec<u32> {
+    if let Matcher::WebApp { app_id } = m {
+        let mut v: Vec<u32> = web.iter().filter(|(_, aumid)| aumid_is_app(aumid, app_id)).map(|(p, _)| *p).collect();
+        v.dedup();
+        return v;
+    }
     let me = std::process::id();
-    let mut paths = HashMap::new();
-    procs.iter().filter(|p| p.pid != me && p.pid != 0 && matches(m, p, &mut paths)).map(|p| p.pid).collect()
+    procs.iter().filter(|p| p.pid != me && p.pid != 0 && matches(m, p, paths)).map(|p| p.pid).collect()
+}
+
+const BROWSERS: &[&str] = &["chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe", "opera.exe", "yandex.exe", "browser.exe"];
+
+extern "system" fn top_cb(hwnd: isize, lparam: isize) -> i32 {
+    // SAFETY: lparam — указатель на Vec<(isize, u32)> вызывающего, жив всё время EnumWindows.
+    unsafe {
+        if IsWindowVisible(hwnd) != 0 && GetWindow(hwnd, 4) == 0 {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            (*(lparam as *mut Vec<(isize, u32)>)).push((hwnd, pid));
+        }
+    }
+    1
+}
+
+/// AppUserModelID окна (его задают Chrome/Edge окнам веб-приложений); None — не задан.
+fn window_aumid(hwnd: isize) -> Option<String> {
+    let iid_store = Guid { d1: 0x886D_8EEB, d2: 0x8CF2, d3: 0x4446, d4: [0x8D, 0x02, 0xCD, 0xBA, 0x1D, 0xBD, 0xCF, 0x99] };
+    #[repr(C)]
+    struct PropKey {
+        fmtid: Guid,
+        pid: u32,
+    }
+    let key = PropKey { fmtid: Guid { d1: 0x9F4C_2855, d2: 0x9F79, d3: 0x4B39, d4: [0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3] }, pid: 5 };
+    // SAFETY: ручной вызов IPropertyStore через vtable; PROPVARIANT (24 байта) очищается, объект освобождается.
+    unsafe {
+        let mut store: *mut c_void = std::ptr::null_mut();
+        if SHGetPropertyStoreForWindow(hwnd, &iid_store, &mut store) < 0 || store.is_null() {
+            return None;
+        }
+        let vt = |o: *mut c_void, i: usize| -> usize { *(*(o as *const *const usize)).add(i) };
+        let get_value: extern "system" fn(*mut c_void, *const PropKey, *mut [u64; 3]) -> i32 = std::mem::transmute(vt(store, 5));
+        let release: extern "system" fn(*mut c_void) -> u32 = std::mem::transmute(vt(store, 2));
+        let mut pv = [0u64; 3];
+        let mut out = None;
+        if get_value(store, &key, &mut pv) >= 0 && (pv[0] & 0xFFFF) == 31 && pv[1] != 0 {
+            let p = pv[1] as *const u16;
+            let mut n = 0;
+            while *p.add(n) != 0 && n < 512 {
+                n += 1;
+            }
+            out = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, n)).to_lowercase());
+        }
+        PropVariantClear(&mut pv);
+        release(store);
+        out
+    }
+}
+
+/// Видимые окна браузеров с их AppUserModelID: (pid браузера, AUMID в нижнем регистре).
+fn web_windows(procs: &[Proc]) -> Vec<(u32, String)> {
+    let browsers: Vec<u32> = procs.iter().filter(|p| BROWSERS.contains(&p.name.as_str())).map(|p| p.pid).collect();
+    if browsers.is_empty() {
+        return Vec::new();
+    }
+    let mut all: Vec<(isize, u32)> = Vec::new();
+    // SAFETY: см. top_cb.
+    unsafe {
+        EnumWindows(top_cb, &mut all as *mut Vec<(isize, u32)> as isize);
+    }
+    all.into_iter()
+        .filter(|(_, pid)| browsers.contains(pid))
+        .filter_map(|(h, pid)| window_aumid(h).filter(|id| id.contains("_crx_")).map(|id| (pid, id)))
+        .collect()
+}
+
+/// Chrome пишет в AUMID окна «…_crx_<id>», но длинный id сокращает: первые 10 символов + последние 16
+/// (akpamiohjfcnimfljfndmaldlcfphjmp → akpamiohjf + jfndmaldlcfphjmp). Принимаем оба вида.
+fn aumid_is_app(aumid: &str, app_id: &str) -> bool {
+    aumid.split("_crx_").skip(1).any(|rest| {
+        let t: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+        t == app_id || (t.len() > 10 && t.len() < app_id.len() && app_id.starts_with(&t[..10]) && app_id.ends_with(&t[10..]))
+    })
+}
+
+/// Ярлык веб-приложения: браузер (или его *_proxy.exe) с аргументом --app-id=<id>.
+fn web_app_id(target: &str, args: &str) -> Option<String> {
+    let file = Path::new(target).file_name()?.to_string_lossy().to_lowercase();
+    let browser = file.ends_with("_proxy.exe") || BROWSERS.contains(&file.as_str());
+    if !browser {
+        return None;
+    }
+    let i = args.find("--app-id=")?;
+    let id: String = args[i + "--app-id=".len()..].chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+    (id.len() >= 16).then(|| id.to_lowercase())
 }
 
 // ---------- ярлыки .lnk ----------
@@ -247,14 +349,16 @@ fn matching_pids(m: &Matcher, procs: &[Proc]) -> Vec<u32> {
 #[derive(Clone, Debug, PartialEq)]
 enum LnkInfo {
     Target(String),
+    /// Веб-приложение браузера: --app-id из аргументов ярлыка.
+    WebApp(String),
     /// AUMID вида Имя_издатель!Приложение → (имя, издатель)
     Aumid(String, String),
 }
 
 type VtFn = usize;
 
-/// Цель ярлыка через IShellLinkW (GetPath). Для ярлыков Store путь пустой.
-fn lnk_target_com(lnk: &Path) -> Option<String> {
+/// Цель и аргументы ярлыка через IShellLinkW (GetPath, GetArguments). Для ярлыков Store путь пустой.
+fn lnk_target_com(lnk: &Path) -> Option<(String, String)> {
     let clsid = Guid { d1: 0x0002_1401, d2: 0, d3: 0, d4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46] };
     let iid_link = Guid { d1: 0x0002_14F9, d2: 0, d3: 0, d4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46] };
     let iid_file = Guid { d1: 0x0000_010B, d2: 0, d3: 0, d4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46] };
@@ -287,7 +391,15 @@ fn lnk_target_com(lnk: &Path) -> Option<String> {
             if get_path(link, buf.as_mut_ptr(), buf.len() as i32, std::ptr::null_mut(), 0) >= 0 {
                 let len = buf.iter().position(|&c| c == 0).unwrap_or(0);
                 if len > 0 {
-                    result = Some(String::from_utf16_lossy(&buf[..len]));
+                    let get_args: extern "system" fn(*mut c_void, *mut u16, i32) -> i32 = std::mem::transmute(vt(link, 10));
+                    let mut abuf = [0u16; 2048];
+                    let args = if get_args(link, abuf.as_mut_ptr(), abuf.len() as i32) >= 0 {
+                        let n = abuf.iter().position(|&c| c == 0).unwrap_or(0);
+                        String::from_utf16_lossy(&abuf[..n])
+                    } else {
+                        String::new()
+                    };
+                    result = Some((String::from_utf16_lossy(&buf[..len]), args));
                 }
             }
         }
@@ -330,7 +442,7 @@ fn resolve_lnk(lnk: &Path) -> Option<LnkInfo> {
         }
     }
     let info = lnk_target_com(lnk)
-        .map(LnkInfo::Target)
+        .map(|(path, args)| web_app_id(&path, &args).map_or(LnkInfo::Target(path), LnkInfo::WebApp))
         .or_else(|| std::fs::read(lnk).ok().and_then(|b| find_aumid(&b)).map(|(n, p)| LnkInfo::Aumid(n, p)));
     if let Ok(mut c) = cache.lock() {
         c.insert(key, (mtime, info.clone()));
@@ -379,6 +491,8 @@ pub fn target_for(app: &Value) -> Option<Target> {
         Some("lnk") => match resolve_lnk(p)? {
             LnkInfo::Target(t) => exe_target(&t).filter(|_| t.to_lowercase().ends_with(".exe")),
             LnkInfo::Aumid(name, publisher) => Some(Target { matcher: Matcher::Package { name, publisher }, killable: true }),
+            // Закрыть веб-приложение можно только вместе со всем браузером — поэтому только статус.
+            LnkInfo::WebApp(app_id) => Some(Target { matcher: Matcher::WebApp { app_id }, killable: false }),
         },
         _ => None,
     }
@@ -391,21 +505,17 @@ pub fn status_json(base: &Path) -> Vec<u8> {
     let apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_default();
     let procs = snapshot();
     let mut paths: HashMap<u32, Option<String>> = HashMap::new();
-    let me = std::process::id();
     let now = std::time::Instant::now();
     let prev = PREV.lock().ok().and_then(|g| g.as_ref().map(|s| Sample { at: s.at, procs: s.procs.clone() }));
     let mut cur: HashMap<u32, (u64, u64, u64)> = HashMap::new();
     let windows = visible_window_pids();
+    let web = web_windows(&procs);
     let mut out = Map::new();
     for app in &apps {
         let Some(path) = app.get("path").and_then(Value::as_str) else { continue };
         let mut v = json!({ "running": false, "count": 0, "killable": false });
         if let Some(t) = target_for(app) {
-            let pids: Vec<u32> = procs
-                .iter()
-                .filter(|p| p.pid != me && p.pid != 0 && matches(&t.matcher, p, &mut paths))
-                .map(|p| p.pid)
-                .collect();
+            let pids = pids_of(&t.matcher, &procs, &mut paths, &web);
             let count = pids.len();
             v = json!({ "running": count > 0, "count": count, "killable": t.killable && count > 0 });
             if count > 0 {
@@ -685,7 +795,7 @@ pub fn running_apps(base: &Path) -> Vec<(String, bool, bool, Option<u64>)> {
     let apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_default();
     let procs = snapshot();
     let windows = visible_window_pids();
-    let me = std::process::id();
+    let web = web_windows(&procs);
     let mut paths: HashMap<u32, Option<String>> = HashMap::new();
     let mut out = Vec::new();
     for app in &apps {
@@ -694,11 +804,7 @@ pub fn running_apps(base: &Path) -> Vec<(String, bool, bool, Option<u64>)> {
             out.push((path.to_owned(), false, false, None));
             continue;
         };
-        let pids: Vec<u32> = procs
-            .iter()
-            .filter(|p| p.pid != me && p.pid != 0 && matches(&t.matcher, p, &mut paths))
-            .map(|p| p.pid)
-            .collect();
+        let pids = pids_of(&t.matcher, &procs, &mut paths, &web);
         let started = pids.iter().filter_map(|&p| proc_info(p).map(|i| ft_to_unix_ms(i.0))).min();
         let win = pids.iter().any(|p| windows.contains(p));
         out.push((path.to_owned(), !pids.is_empty(), win, started));
@@ -782,6 +888,20 @@ mod tests {
     }
 
     #[test]
+    fn web_app_shortcuts() {
+        let a = "--profile-directory=Default --app-id=akpamiohjfcnimfljfndmaldlcfphjmp";
+        assert_eq!(web_app_id(r"C:\Program Files\Google\Chrome\Application\chrome_proxy.exe", a).as_deref(), Some("akpamiohjfcnimfljfndmaldlcfphjmp"));
+        assert_eq!(web_app_id(r"C:\x\msedge_proxy.exe", "--app-id=ABCDEFGHIJKLMNOPabcdefghijklmnop --x").as_deref(), Some("abcdefghijklmnopabcdefghijklmnop"));
+        assert_eq!(web_app_id(r"C:\x\notepad.exe", a), None);
+        assert_eq!(web_app_id(r"C:\x\chrome.exe", "--new-window"), None);
+        let web = vec![(10, "chrome._crx_akpamiohjfcnimfljfndmaldlcfphjmp".to_string()), (11, "chrome._crx_akpamiohjfjfndmaldlcfphjmp".to_string()), (12, "chrome".to_string())];
+        let m = Matcher::WebApp { app_id: "akpamiohjfcnimfljfndmaldlcfphjmp".into() };
+        assert_eq!(pids_of(&m, &[], &mut HashMap::new(), &web), vec![10, 11]); // полный и сокращённый вид
+        assert!(!aumid_is_app("chrome._crx_akpamiohjfxxxxxxxxxxxxxxxx", "akpamiohjfcnimfljfndmaldlcfphjmp"));
+        assert!(pids_of(&Matcher::WebApp { app_id: "zzzzzzzzzzzzzzzz".into() }, &[], &mut HashMap::new(), &web).is_empty());
+    }
+
+    #[test]
     fn elevated_args_are_numeric_only() {
         let a = elevated_args(&[1234, 56]);
         assert_eq!(a, "/F /PID 1234 /PID 56");
@@ -823,3 +943,4 @@ mod tests {
         assert!(!matching_pids(&t.matcher, &snapshot()).contains(&child.id()));
     }
 }
+
