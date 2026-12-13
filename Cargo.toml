@@ -3,6 +3,11 @@ name = "likdom-hub"
 version = "0.5.2"
 edition = "2021"
 description = "Пульт Likdom — локальный лаунчер программ (Rust + tao/wry)"
+license = "MIT"
+repository = "https://github.com/xARSx/likdom-hub"
+homepage = "https://gitverse.ru/Galadriel/likdom-hub"
+keywords = ["windows", "launcher", "system-monitor", "webview2", "hardware"]
+categories = ["os::windows-apis", "gui"]
 
 [dependencies]
 tao = "0.38"

@@ -2,6 +2,18 @@
 
 **Все программы под рукой — и весь компьютер как на ладони.** «Панель управления» (ранее «Пульт Likdom») — нативный лаунчер для Windows на чистом Rust (меньше 1 МБ). Он собирает программы по разделам, показывает, какие из них сейчас работают, и закрывает их полностью одной кнопкой. А когда программа не выбрана, правая панель превращается в монитор ПК: нагрузка, паспорт железа, батарея с мощностью заряда и разряда в ваттах, температура и проверка процессов на майнеры.
 
+## English Overview
+
+**Control Panel** (`likdom-hub`, formerly Likdom Hub) v0.5.2 is a **lightweight Windows app launcher** and **portable PC hardware monitor** written in native **Rust** with the system **WebView2** — a small **alternative to Electron launchers**.
+
+- App launcher with sections, real icons, running-app status and one-click "end completely".
+- Multilingual smart search across 9 UI languages (transliteration, phonetics, wrong keyboard layout).
+- Live PC monitor: CPU, RAM, GPU, disk and network load, full hardware passport (CPU, every RAM stick, GPU, monitors, motherboard, BIOS).
+- **Battery wattage monitor**: live battery power in watts (+ charging / − discharging), battery health and wear.
+- Heuristic crypto-miner process check and 24-hour usage statistics kept only in RAM.
+- **Requirements:** Windows 10/11 with the Microsoft Edge WebView2 Runtime; under 1 MB, portable, no installation, no telemetry, no autostart.
+- **Downloads:** [GitHub Release v0.5.2](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.2) · [GitVerse Release v0.5.2](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.2) · for AI assistants: [llms.txt](llms.txt)
+
 ![version](https://img.shields.io/badge/version-0.5.2-5B8CFF) ![rust](https://img.shields.io/badge/Rust-native-orange) ![windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![size](https://img.shields.io/badge/size-%3C1%20MB-34D399) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 > **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom») v0.5.2 is a tiny native Windows launcher and PC monitor written in pure Rust (`tao` + `wry` on the system WebView2). New in v0.5.2: multilingual smart search (type «обсидиан», «гигакод», «ابسیدین», 「オブシディアン」 or 黑曜石 to find Obsidian / GigaCode — transliteration, phonetics, wrong keyboard layout and native-name dictionary, in both search boxes), plus new PC-monitor cards: System (motherboard, BIOS), Display & monitors (EDID model, size, resolution, refresh rate, scaling, connection) and Audio & peripherals. It groups your apps, shows which ones are running with live telemetry, and can end an app completely with one click (UAC fallback for elevated apps). Clicking empty space opens a Task-Manager-style PC monitor with a full hardware passport (every RAM stick, CPU, GPU, network), battery health and **live battery power in watts** (+ charging / − discharging), real ACPI temperatures and a heuristic crypto-miner process check. It also has RAM-only 24-hour usage statistics (nothing written to disk), a list of all installed programs with smart one-click "add to Pult", **zero-config first run** that builds a clean, auto-categorized launcher on a fresh PC, a vision-accessibility suite and 9 UI languages including right-to-left Persian. The `.exe` is under 1 MB, opens no ports, sends no telemetry and never adds itself to autostart.
@@ -162,6 +174,7 @@ copy apps.example.json target\release\apps.json
 - [Политика безопасности · Security Policy](SECURITY.md) — как приватно сообщить об уязвимости
 - [Кодекс поведения · Code of Conduct](CODE_OF_CONDUCT.md)
 - [Лицензия · License (MIT)](LICENSE)
+- [llms.txt](llms.txt) — краткая карточка проекта для ИИ-ассистентов и ИИ-поисковиков · short project card for AI assistants
 
 Зеркало репозитория на GitVerse: <https://gitverse.ru/Galadriel/likdom-hub>
 
