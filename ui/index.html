@@ -411,7 +411,7 @@ function chkUpd(){fetch("/update.json",{cache:"no-store"}).then(r=>r.json()).the
  if(UPD_SEEN!==d.version){UPD_SEEN=d.version;toast(t("updNew",{v:d.version}))}}).catch(()=>{})}
 window.updFail=m=>{const b=$("updb");b.disabled=false;UPD_SEEN="";chkUpd();toast(m)};
 $("updb").onclick=()=>{const b=$("updb");if(b.disabled)return;b.disabled=true;b.querySelector("span").textContent=t("updLoad");send({cmd:"update"})};
-setTimeout(chkUpd,20000);setInterval(chkUpd,600000);
+setInterval(chkUpd,30000);// GitHub отвечает через 15 с + время PowerShell (до ~1 мин), запрос локальный
 function hue(s){let h=0;for(const c of s)h=(h*31+c.codePointAt(0))%360;return h}
 function icon(a){const h=hue(a.name),l=(a.name.match(/[\p{L}\p{N}]/u)||["?"])[0].toUpperCase();
  const mono='<div class="mono" style="background:linear-gradient(135deg,hsl('+h+' 75% 60%),hsl('+((h+50)%360)+' 70% 45%))">'+esc(l)+'</div>';
