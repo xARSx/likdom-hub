@@ -97,7 +97,10 @@
 Нужны [Rust](https://rustup.rs/) (`x86_64-pc-windows-msvc`) и Visual Studio Build Tools (C++).
 
 ```powershell
+# GitHub
 git clone https://github.com/xARSx/likdom-hub.git
+# или зеркало на GitVerse
+git clone https://gitverse.ru/Galadriel/likdom-hub.git
 cd likdom-hub
 cargo build --release
 cargo test --release
@@ -152,6 +155,15 @@ copy apps.example.json target\release\apps.json
 ## Лицензия
 
 [MIT](LICENSE)
+
+## Участие в проекте · Community
+
+- [Правила участия · Contributing](CONTRIBUTING.md)
+- [Политика безопасности · Security Policy](SECURITY.md) — как приватно сообщить об уязвимости
+- [Кодекс поведения · Code of Conduct](CODE_OF_CONDUCT.md)
+- [Лицензия · License (MIT)](LICENSE)
+
+Зеркало репозитория на GitVerse: <https://gitverse.ru/Galadriel/likdom-hub>
 
 ---
 
