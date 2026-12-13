@@ -14,6 +14,9 @@ const SW_RESTORE: i32 = 9;
 extern "system" {
     fn CreateMutexW(attrs: *mut c_void, initial_owner: i32, name: *const u16) -> *mut c_void;
     fn GetLastError() -> u32;
+    fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
+    fn WaitForSingleObject(h: *mut c_void, ms: u32) -> u32;
+    fn CloseHandle(h: *mut c_void) -> i32;
 }
 
 #[link(name = "user32")]
@@ -29,6 +32,7 @@ extern "system" {
 
 /// true — этот процесс первый, работаем. false — панель уже открыта: её окно поднято, этот процесс должен выйти.
 pub fn acquire() -> bool {
+    wait_after_update();
     let name = crate::wide(OsStr::new(MUTEX));
     // SAFETY: имя — UTF-16 с нулём; хэндл намеренно не закрываем — мьютекс живёт, пока жив процесс.
     let (h, err) = unsafe { (CreateMutexW(std::ptr::null_mut(), 0, name.as_ptr()), GetLastError()) };
@@ -48,6 +52,21 @@ pub fn acquire() -> bool {
         std::thread::sleep(Duration::from_millis(100));
     }
     false
+}
+
+/// После обновления новую версию запускает старая (`--after-update <pid>`): ждём, пока та закроется
+/// и освободит мьютекс, иначе новая решила бы, что панель уже открыта, и вышла.
+fn wait_after_update() {
+    let a: Vec<String> = std::env::args().collect();
+    let Some(pid) = a.iter().position(|x| x == "--after-update").and_then(|i| a.get(i + 1)).and_then(|p| p.parse::<u32>().ok()) else { return };
+    // SAFETY: хэндл процесса закрывается; SYNCHRONIZE = 0x0010_0000.
+    unsafe {
+        let h = OpenProcess(0x0010_0000, 0, pid);
+        if !h.is_null() {
+            WaitForSingleObject(h, 15_000);
+            CloseHandle(h);
+        }
+    }
 }
 
 struct Search {

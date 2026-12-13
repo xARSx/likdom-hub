@@ -36,6 +36,8 @@ extern "system" {
 /// События, которые Rust отправляет обратно в интерфейс.
 enum UserEvent {
     Js(String),
+    /// Новая версия запущена — закрываемся.
+    Exit,
 }
 
 /// Команды из JavaScript: window.ipc.postMessage(JSON.stringify({cmd: ...}))
@@ -49,6 +51,8 @@ enum Cmd {
     Kill { path: String },
     /// «Проверка на майнеры»: завершить процесс по PID — только если он в последнем списке подозрительных.
     KillPid { pid: u32 },
+    /// «Обновить»: скачать новую версию с GitHub и перезапуститься.
+    Update,
 }
 
 mod procs;
@@ -56,6 +60,7 @@ mod stats;
 mod sysinfo;
 mod categorize;
 mod single;
+mod update;
 use procs::{kill_target, status_json, target_for, KillReport};
 
 /// Запуск «Завершить полностью» в отдельном потоке: окно не зависает, пока процессы закрываются.
@@ -166,6 +171,7 @@ fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
         "/system-specs.json" => (200, "application/json; charset=utf-8", sysinfo::specs_json()),
         "/system-live.json" => (200, "application/json; charset=utf-8", sysinfo::live_json()),
         "/miners.json" => (200, "application/json; charset=utf-8", sysinfo::miners_json()),
+        "/update.json" => (200, "application/json; charset=utf-8", update::status_json()),
         "/stats.json" => (200, "application/json; charset=utf-8", stats::stats_json()),
         "/installed.json" | "/installed-refresh.json" => {
             let mut v = sysinfo::installed_json(path == "/installed-refresh.json");
@@ -237,6 +243,7 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
         Cmd::Open { path } => open_folder(&path).map_err(|e| format!("Не удалось открыть папку: {e}")),
         Cmd::Kill { path } => start_kill(base, &path, proxy),
         Cmd::KillPid { pid } => start_kill_pid(pid, proxy),
+        Cmd::Update => update::install(proxy),
     };
     result.err()
 }
@@ -249,6 +256,7 @@ fn main() -> wry::Result<()> {
     categorize::first_run(&base);
     sysinfo::start();
     stats::start(base.clone());
+    update::start();
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
@@ -299,6 +307,7 @@ fn main() -> wry::Result<()> {
         let _keep_alive = (&window, &web_context);
         match event {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *control_flow = ControlFlow::Exit,
+            Event::UserEvent(UserEvent::Exit) => *control_flow = ControlFlow::Exit,
             Event::UserEvent(UserEvent::Js(js)) => {
                 let _ = webview.evaluate_script(&js);
             }
