@@ -1,4 +1,4 @@
-# Панель управления · Control Panel — лёгкий лаунчер и монитор ПК для Windows (v0.5.2)
+# Панель управления · Control Panel — лёгкий лаунчер и монитор ПК для Windows (v0.5.3)
 
 **Все программы под рукой — и весь компьютер как на ладони.** «Панель управления» (ранее «Пульт Likdom») — нативный лаунчер для Windows на чистом Rust (меньше 1 МБ). Он собирает программы по разделам, показывает, какие из них сейчас работают, и закрывает их полностью одной кнопкой. А когда программа не выбрана, правая панель превращается в монитор ПК: нагрузка, паспорт железа, батарея с мощностью заряда и разряда в ваттах, температура и проверка процессов на майнеры.
 
@@ -6,7 +6,7 @@
 
 ## English Overview
 
-**Control Panel** (`likdom-hub`, formerly Likdom Hub) v0.5.2 is a **lightweight Windows app launcher** and **portable PC hardware monitor** written in native **Rust** with the system **WebView2** — a small **alternative to Electron launchers**.
+**Control Panel** (`likdom-hub`, formerly Likdom Hub) v0.5.3 is a **lightweight Windows app launcher** and **portable PC hardware monitor** written in native **Rust** with the system **WebView2** — a small **alternative to Electron launchers**.
 
 - App launcher with sections, real icons, running-app status and one-click "end completely".
 - Multilingual smart search across 9 UI languages (transliteration, phonetics, wrong keyboard layout).
@@ -14,11 +14,11 @@
 - **Battery wattage monitor**: live battery power in watts (+ charging / − discharging), battery health and wear.
 - Heuristic crypto-miner process check and 24-hour usage statistics kept only in RAM.
 - **Requirements:** Windows 10/11 with the Microsoft Edge WebView2 Runtime; under 1 MB, portable, no installation, no telemetry, no autostart.
-- **Downloads:** [GitHub Release v0.5.2](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.2) · [GitVerse Release v0.5.2](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.2) · for AI assistants: [llms.txt](llms.txt)
+- **Downloads:** [GitHub Release v0.5.3](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.3) · [GitVerse Release v0.5.3](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.3) · for AI assistants: [llms.txt](llms.txt)
 
-![version](https://img.shields.io/badge/version-0.5.2-5B8CFF) ![rust](https://img.shields.io/badge/Rust-native-orange) ![windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![size](https://img.shields.io/badge/size-%3C1%20MB-34D399) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![version](https://img.shields.io/badge/version-0.5.3-5B8CFF) ![rust](https://img.shields.io/badge/Rust-native-orange) ![windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![size](https://img.shields.io/badge/size-%3C1%20MB-34D399) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
-> **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom») v0.5.2 is a tiny native Windows launcher and PC monitor written in pure Rust (`tao` + `wry` on the system WebView2). New in v0.5.2: multilingual smart search (type «обсидиан», «гигакод», «ابسیدین», 「オブシディアン」 or 黑曜石 to find Obsidian / GigaCode — transliteration, phonetics, wrong keyboard layout and native-name dictionary, in both search boxes), plus new PC-monitor cards: System (motherboard, BIOS), Display & monitors (EDID model, size, resolution, refresh rate, scaling, connection) and Audio & peripherals. It groups your apps, shows which ones are running with live telemetry, and can end an app completely with one click (UAC fallback for elevated apps). Clicking empty space opens a Task-Manager-style PC monitor with a full hardware passport (every RAM stick, CPU, GPU, network), battery health and **live battery power in watts** (+ charging / − discharging), real ACPI temperatures and a heuristic crypto-miner process check. It also has RAM-only 24-hour usage statistics (nothing written to disk), a list of all installed programs with smart one-click "add to Pult", **zero-config first run** that builds a clean, auto-categorized launcher on a fresh PC, a vision-accessibility suite and 9 UI languages including right-to-left Persian. The `.exe` is under 1 MB, opens no ports, sends no telemetry and never adds itself to autostart.
+> **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom») v0.5.3 is a tiny native Windows launcher and PC monitor written in pure Rust (`tao` + `wry` on the system WebView2). New in v0.5.3: multilingual smart search (type «обсидиан», «гигакод», «ابسیدین», 「オブシディアン」 or 黑曜石 to find Obsidian / GigaCode — transliteration, phonetics, wrong keyboard layout and native-name dictionary, in both search boxes), plus new PC-monitor cards: System (motherboard, BIOS), Display & monitors (EDID model, size, resolution, refresh rate, scaling, connection) and Audio & peripherals. It groups your apps, shows which ones are running with live telemetry, and can end an app completely with one click (UAC fallback for elevated apps). Clicking empty space opens a Task-Manager-style PC monitor with a full hardware passport (every RAM stick, CPU, GPU, network), battery health and **live battery power in watts** (+ charging / − discharging), real ACPI temperatures and a heuristic crypto-miner process check. It also has RAM-only 24-hour usage statistics (nothing written to disk), a list of all installed programs with smart one-click "add to Pult", **zero-config first run** that builds a clean, auto-categorized launcher on a fresh PC, a vision-accessibility suite and 9 UI languages including right-to-left Persian. The `.exe` is under 1 MB, opens no ports, sends no telemetry and never adds itself to autostart.
 
 ## Почему Rust, а не Electron
 
@@ -59,6 +59,14 @@
 - **Цветовосприятие**: обычное, красно-зелёный, сине-жёлтый, монохром.
 - **Дополнительно**: усиленные рамки и фокус, облегчённое чтение, убрать анимации.
 - Любая тема сочетается с любыми настройками зрения. Всё хранится локально и применяется сразу, без мигания. «Сбросить к стандарту» возвращает исходный вид.
+
+### Новое в v0.5.3: одна панель и исправления
+
+- **Одна копия программы.** Если панель уже открыта (даже свёрнута), повторный запуск ярлыком, двойным щелчком или из «Пуска» не открывает вторую панель, а разворачивает и выводит вперёд уже работающую. Окно, развёрнутое на весь экран, таким и возвращается.
+- **Исправлено:** кнопка «Завершить полностью» в правой панели не показывала подтверждение (ошибка в интерфейсе) — теперь работает.
+- **Исправлено:** «Копировать путь» копировал путь, но падал с ошибкой вместо подсказки «Скопировано».
+- **Исправлено:** гонка двух потоков при подсчёте открытых окон программ (могли теряться отметки «с окном» в статистике).
+- **Исправлено:** язык и направление текста (RTL для фарси) ставятся до первой отрисовки; раздел в карточке сразу на выбранном языке; временный скрипт PowerShell не остаётся в `%TEMP%`, если PowerShell не запустился; в «паспорте железа» при неопределённом статусе мониторов больше не попадают лишние устройства.
 
 ### Новое в v0.5.2: многоязычный умный поиск
 Пишите название программы на своём языке — поиск поймёт. Работает и в главном поиске, и в окне **Все программы**:

@@ -342,7 +342,7 @@ pub fn run_ps(script: &str, timeout: Duration) -> Option<Value> {
     };
     let utf16: Vec<u8> = script.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
     let sys = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
-    let mut child = Command::new(format!("{sys}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"))
+    let child = Command::new(format!("{sys}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"))
         .args(match &tmp {
             Some(p) => vec!["-NoProfile".to_string(), "-NonInteractive".to_string(), "-ExecutionPolicy".to_string(), "Bypass".to_string(), "-File".to_string(), p.to_string_lossy().into_owned()],
             None => vec!["-NoProfile".to_string(), "-NonInteractive".to_string(), "-ExecutionPolicy".to_string(), "Bypass".to_string(), "-EncodedCommand".to_string(), b64(&utf16)],
@@ -351,8 +351,16 @@ pub fn run_ps(script: &str, timeout: Duration) -> Option<Value> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
-        .ok()?;
+        .spawn();
+    let mut child = match child {
+        Ok(c) => c,
+        Err(_) => {
+            if let Some(p) = &tmp {
+                let _ = std::fs::remove_file(p);
+            }
+            return None;
+        }
+    };
     let mut out = child.stdout.take()?;
     let reader = std::thread::spawn(move || {
         let mut v = Vec::new();

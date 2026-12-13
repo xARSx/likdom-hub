@@ -67,7 +67,7 @@ public class LkDisp {
  $screens=@([System.Windows.Forms.Screen]::AllScreens)
  # активные мониторы: устройства PnP со статусом OK
  $act=@($pnp | ? { $_.Status -eq 'OK' })
- if(-not $act.Count){ $act=@($pnp | ? { $_.InstanceId -and $cp | ? { $_.InstanceName -like ($_.InstanceId + '*') } }) }
+ if(-not $act.Count){ $act=@($pnp | ? { $iid=$_.InstanceId; $iid -and @($cp | ? { $_.InstanceName -like ($iid + '*') }).Count }) }
  $idx=0
  foreach($m in $act){
   $id=$m.InstanceId; $key=($id.ToUpper() + '_0')

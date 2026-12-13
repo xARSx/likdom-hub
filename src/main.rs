@@ -55,6 +55,7 @@ mod procs;
 mod stats;
 mod sysinfo;
 mod categorize;
+mod single;
 use procs::{kill_target, status_json, target_for, KillReport};
 
 /// Запуск «Завершить полностью» в отдельном потоке: окно не зависает, пока процессы закрываются.
@@ -241,6 +242,9 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
 }
 
 fn main() -> wry::Result<()> {
+    if !single::acquire() {
+        return Ok(()); // панель уже открыта — её окно развёрнуто, вторую не запускаем
+    }
     let base = base_dir();
     categorize::first_run(&base);
     sysinfo::start();
@@ -249,7 +253,7 @@ fn main() -> wry::Result<()> {
     let proxy = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
-        .with_title("Панель управления")
+        .with_title(single::TITLE)
         .with_inner_size(LogicalSize::new(1280.0, 800.0))
         .with_min_inner_size(LogicalSize::new(980.0, 600.0))
         .with_maximized(true)

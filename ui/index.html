@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var d={theme:"dark",scale:100,cvd:"none",borders:false,read:false,noanim:false};try{var s=JSON.parse(localStorage.getItem("likdom_a11y_v1")||"{}");for(var k in s)d[k]=s[k]}catch(e){}
 var r=document.documentElement;r.setAttribute("data-theme",d.theme);r.setAttribute("data-cvd",d.cvd);r.style.zoom=(d.scale/100);r.style.setProperty("--z",d.scale/100);
-if(d.borders)r.classList.add("a-borders");if(d.read)r.classList.add("a-read");if(d.noanim)r.classList.add("a-noanim");window.__a11y=d})();try{var L=localStorage.getItem("likdom_lang")||"ru";r.lang=L;r.dir=L==="fa"?"rtl":"ltr"}catch(e){}</script>
+if(d.borders)r.classList.add("a-borders");if(d.read)r.classList.add("a-read");if(d.noanim)r.classList.add("a-noanim");window.__a11y=d})();try{var L=localStorage.getItem("likdom_lang")||"ru",R=document.documentElement;R.lang=L;R.dir=L==="fa"?"rtl":"ltr"}catch(e){}</script>
 <style>
 :root{--bg:#090B10;--side:#0F121A;--card:rgba(255,255,255,.035);--card2:#151924;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
 --text:#E8EAF0;--muted:#8B93A7;--dim:#5C6479;--acc:#7C8CFF;--acc2:#5B8CFF;--em:#34D399;--sky:#38BDF8;--red:#F87171;
@@ -304,7 +304,7 @@ html.a-read .kv,html.a-read .mt small,html.a-read .stnote{line-height:1.8;letter
   <div class="navlabel" data-i18n="sections">Разделы</div>
   <nav class="nav" id="nav"></nav>
   <button class="viewbtn" id="viewb"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="settings">Настройки</span></button>
- <div class="foot"><span id="ftotal"></span><i id="foff"></i><span>v0.5.2</span></div>
+ <div class="foot"><span id="ftotal"></span><i id="foff"></i><span>v0.5.3</span></div>
    <div class="pwby">Powered by likdom</div>
  </aside>
  <main>
@@ -349,7 +349,7 @@ html.a-read .kv,html.a-read .mt small,html.a-read .stnote{line-height:1.8;letter
   <label class="chk vchk"><input type="checkbox" data-k="borders"> <span data-i18n="borders">Усиленные рамки и фокус</span></label>
   <label class="chk vchk"><input type="checkbox" data-k="read"> <span data-i18n="read">Облегчённое чтение (больше интервалов)</span></label>
   <label class="chk vchk"><input type="checkbox" data-k="noanim"> <span data-i18n="noanim">Убрать анимации</span></label></div>
- <div class="pwby" style="text-align:start;margin-top:14px">Powered by likdom · v0.5.2</div>
+ <div class="pwby" style="text-align:start;margin-top:14px">Powered by likdom · v0.5.3</div>
   <div class="mfoot"><button class="btn ghost" id="vreset" data-i18n="reset">Сбросить к стандарту</button><button class="btn primary" id="vclose" data-i18n="done">Готово</button></div>
 </div></div>
 <div class="back" id="stback"><div class="modal stmodal" role="dialog" aria-labelledby="stt">
@@ -520,7 +520,7 @@ function renderGrid(){const v=visible();$("h1").textContent=catName(cat);$("cnt"
   :'<div class="empty" style="grid-column:1/-1">'+esc(t("empty"))+'</div>'}
 function renderInsp(){const el=$("insp");const a=apps[sel];
  if(!a){el.innerHTML=pcSkel();fillPass();fillPC();return}
- el.innerHTML='<div class="ih"><div class="sq">'+icon(a)+'</div><div><h2>'+esc(a.name)+'</h2><div class="tags" id="tags"><span class="badge cat">'+esc(a.category)+'</span>'+badge(a)+'</div></div></div>'+
+ el.innerHTML='<div class="ih"><div class="sq">'+icon(a)+'</div><div><h2>'+esc(a.name)+'</h2><div class="tags" id="tags"><span class="badge cat">'+esc(catName(a.category))+'</span>'+badge(a)+'</div></div></div>'+
  '<div class="lrow" id="lrow"></div><div class="confirm kconf" id="kconf" style="display:none"></div>'+
  '<div class="row"><button class="btn ghost" id="fold"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>'+esc(t("openFolder"))+'</button><button class="btn danger" id="del"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>'+esc(t("del"))+'</button></div>'+
  (confirmDel?'<div class="confirm">'+esc(t("delQ"))+' <button class="btn danger" id="dy">'+esc(t("yes"))+'</button><button class="btn ghost" id="dn">'+esc(t("no"))+'</button></div>':'')+
@@ -539,7 +539,7 @@ function updKill(){const a=apps[sel];const l=$("lrow");if(!a||!l)return;const s=
  l.innerHTML=lrowHTML(a);const k=$("kconf");
  if(confirmKill){k.style.display="flex";k.innerHTML='<div>'+esc(t("killQ",{name:a.name}))+'</div><div class="kacts"><button class="btn kdo" id="ky">'+esc(t("killYes"))+'</button><button class="btn ghost" id="kn">'+esc(t("cancel"))+'</button></div>'}
  else{k.style.display="none";k.innerHTML=""}
- const t=$("tags");if(t)t.innerHTML='<span class="badge cat">'+esc(catName(a.category))+'</span>'+badge(a)}
+ const tags=$("tags");if(tags)tags.innerHTML='<span class="badge cat">'+esc(catName(a.category))+'</span>'+badge(a)}
 
 // ---- Вид и доступность ----
 const ADEF={theme:"dark",scale:100,cvd:"none",borders:false,read:false,noanim:false};
@@ -633,8 +633,8 @@ $("insp").onclick=e=>{const id=(e.target.closest("button")||{}).id;const a=apps[
  else if(id==="dy"){const n=a.name;apps.splice(sel,1);sel=null;confirmDel=false;save();render();toast(t("removed",{name:n}))}
  else if(id==="sn"){a.notes=$("notes").value;save();const o=$("okm");o.classList.add("show");setTimeout(()=>o.classList.remove("show"),1800)}
  else if(id==="cp"){copy(a.path)}};
-function copy(t){const done=()=>toast(t("copied"));if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>fb())}else fb();
- function fb(){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();document.execCommand("copy");x.remove();done()}}
+function copy(text){const done=()=>toast(t("copied"));if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,()=>fb())}else fb();
+ function fb(){const x=document.createElement("textarea");x.value=text;document.body.appendChild(x);x.select();document.execCommand("copy");x.remove();done()}}
 $("fc").innerHTML=catsNow().slice(1).map(([n])=>'<option value="'+esc(n)+'">'+esc(catName(n))+'</option>').join("");
 function openAdd(){["fn","fp","fs","fd","fk"].forEach(i=>$(i).value="");$("fo").checked=true;if(cat!=="Все")$("fc").value=cat;$("back").classList.add("show");setTimeout(()=>$("fn").focus(),50)}
 function closeAdd(){$("back").classList.remove("show")}

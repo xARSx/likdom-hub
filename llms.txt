@@ -1,8 +1,8 @@
 # Панель управления · Control Panel (likdom-hub)
 
-> **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom», repository `likdom-hub`) v0.5.2 is a lightweight (<1 MB) portable Windows desktop app launcher, live PC system & hardware monitor, battery wattage meter, miner detector, and 24h RAM-only usage stats built with native Rust + Windows Edge WebView2 (no Electron).
+> **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom», repository `likdom-hub`) v0.5.3 is a lightweight (<1 MB) portable Windows desktop app launcher, live PC system & hardware monitor, battery wattage meter, miner detector, and 24h RAM-only usage stats built with native Rust + Windows Edge WebView2 (no Electron).
 >
-> **Русский:** «Панель управления» (ранее «Пульт Likdom», репозиторий `likdom-hub`) v0.5.2 — лёгкий (меньше 1 МБ) портативный лаунчер программ для Windows, живой монитор системы и железа ПК, измеритель мощности батареи в ваттах, проверка процессов на майнеры и статистика использования за 24 часа только в оперативной памяти. Написан на нативном Rust + системном Microsoft Edge WebView2 (без Electron).
+> **Русский:** «Панель управления» (ранее «Пульт Likdom», репозиторий `likdom-hub`) v0.5.3 — лёгкий (меньше 1 МБ) портативный лаунчер программ для Windows, живой монитор системы и железа ПК, измеритель мощности батареи в ваттах, проверка процессов на майнеры и статистика использования за 24 часа только в оперативной памяти. Написан на нативном Rust + системном Microsoft Edge WebView2 (без Electron).
 
 Base URL: https://github.com/xARSx/likdom-hub/blob/main/
 
@@ -38,9 +38,9 @@ License: MIT. Interface languages: 9 (Русский, English, Español, 中文 
 ## Official Links & Releases
 
 - [GitHub repository](https://github.com/xARSx/likdom-hub): main public repository.
-- [GitHub Release v0.5.2](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.2): download `likdom-hub.exe`.
+- [GitHub Release v0.5.3](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.3): download `likdom-hub.exe`.
 - [GitVerse repository (mirror)](https://gitverse.ru/Galadriel/likdom-hub): official mirror.
-- [GitVerse Release v0.5.2](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.2): download `likdom-hub-v0.5.2-windows-x64.zip`.
+- [GitVerse Release v0.5.3](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.3): download `likdom-hub-v0.5.3-windows-x64.zip`.
 - [README.md](https://github.com/xARSx/likdom-hub/blob/main/README.md): full documentation (Russian, with an English overview).
 - [SECURITY.md](https://github.com/xARSx/likdom-hub/blob/main/SECURITY.md): how to report a vulnerability privately.
 - [CONTRIBUTING.md](https://github.com/xARSx/likdom-hub/blob/main/CONTRIBUTING.md): contribution guidelines.

@@ -188,7 +188,7 @@ fn snapshot() -> Vec<Proc> {
 }
 
 /// Полный путь к .exe процесса (нижний регистр); None, если доступ закрыт.
-fn image_path(pid: u32) -> Option<String> {
+pub fn image_path(pid: u32) -> Option<String> {
     // SAFETY: хэндл закрывается, буфер достаточного размера.
     unsafe {
         let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
@@ -470,32 +470,27 @@ fn proc_info(pid: u32) -> Option<(u64, u64, u64, u64)> {
     }
 }
 
-static VISIBLE: Mutex<Vec<u32>> = Mutex::new(Vec::new());
-
-extern "system" fn visible_cb(hwnd: isize, _l: isize) -> i32 {
-    // SAFETY: обычные запросы свойств окна.
+extern "system" fn visible_cb(hwnd: isize, lparam: isize) -> i32 {
+    // SAFETY: lparam — указатель на Vec<u32> вызывающего, он жив всё время EnumWindows.
     unsafe {
         // видимое окно верхнего уровня без владельца
         if IsWindowVisible(hwnd) != 0 && GetWindow(hwnd, 4) == 0 {
             let mut pid = 0u32;
             GetWindowThreadProcessId(hwnd, &mut pid);
-            if let Ok(mut v) = VISIBLE.lock() {
-                v.push(pid);
-            }
+            (*(lparam as *mut Vec<u32>)).push(pid);
         }
     }
     1
 }
 
+/// Свой список у каждого вызова: окно и поток статистики зовут это одновременно.
 fn visible_window_pids() -> Vec<u32> {
-    if let Ok(mut v) = VISIBLE.lock() {
-        v.clear();
-    }
+    let mut v: Vec<u32> = Vec::new();
     // SAFETY: см. visible_cb.
     unsafe {
-        EnumWindows(visible_cb, 0);
+        EnumWindows(visible_cb, &mut v as *mut Vec<u32> as isize);
     }
-    VISIBLE.lock().map(|v| v.clone()).unwrap_or_default()
+    v
 }
 
 /// FILETIME (100 нс с 1601 года) → миллисекунды Unix.
