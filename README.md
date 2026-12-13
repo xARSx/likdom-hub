@@ -2,6 +2,8 @@
 
 **Все программы под рукой — и весь компьютер как на ладони.** «Панель управления» (ранее «Пульт Likdom») — нативный лаунчер для Windows на чистом Rust (меньше 1 МБ). Он собирает программы по разделам, показывает, какие из них сейчас работают, и закрывает их полностью одной кнопкой. А когда программа не выбрана, правая панель превращается в монитор ПК: нагрузка, паспорт железа, батарея с мощностью заряда и разряда в ваттах, температура и проверка процессов на майнеры.
 
+![Панель управления · Control Panel — интерфейс](docs/screenshot.png)
+
 ## English Overview
 
 **Control Panel** (`likdom-hub`, formerly Likdom Hub) v0.5.2 is a **lightweight Windows app launcher** and **portable PC hardware monitor** written in native **Rust** with the system **WebView2** — a small **alternative to Electron launchers**.
