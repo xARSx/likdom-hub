@@ -1,6 +1,7 @@
 // Обновление без закрытия панели: раз в 6 часов спрашиваем GitHub о последнем релизе.
 // Если версия новее — интерфейс показывает кнопку «Обновить». По нажатию скачиваем likdom-hub.exe,
-// сверяем SHA-256 с тем, что публикует GitHub, подменяем файл и перезапускаемся.
+// сверяем SHA-256 с тем, что публикует GitHub, и подпись своим ключом (src/sign.rs), подменяем файл и перезапускаемся.
+// Релиз без likdom-hub.exe.sig или с чужой подписью не ставится — даже если аккаунт GitHub взломан.
 // GitVerse не годится как источник: его API требует токен, а сайт отдаёт 429 программам (защита от ботов).
 use crate::{EventLoopProxy, UserEvent};
 use serde_json::{json, Value};
@@ -17,6 +18,8 @@ struct Latest {
     version: String,
     url: String,
     sha256: String,
+    /// Адрес likdom-hub.exe.sig того же релиза.
+    sig_url: String,
 }
 
 static LATEST: Mutex<Option<Latest>> = Mutex::new(None);
@@ -49,12 +52,13 @@ fn fetch() -> Option<Latest> {
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;\
 $r=Invoke-RestMethod -UseBasicParsing -TimeoutSec 20 -Headers @{{'User-Agent'='likdom-hub'}} '{API}';\
 $a=@($r.assets|?{{$_.name -eq 'likdom-hub.exe'}})[0];\
-[ordered]@{{tag=[string]$r.tag_name;url=[string]$a.browser_download_url;digest=[string]$a.digest}}|ConvertTo-Json -Compress"
+$s=@($r.assets|?{{$_.name -eq 'likdom-hub.exe.sig'}})[0];\
+[ordered]@{{tag=[string]$r.tag_name;url=[string]$a.browser_download_url;digest=[string]$a.digest;sig=[string]$s.browser_download_url}}|ConvertTo-Json -Compress"
     );
     parse(&crate::sysinfo::run_ps(&script, Duration::from_secs(40))?)
 }
 
-/// Ответ GitHub → Latest. Ссылка обязана вести на наш релиз, хэш — sha256 из 64 hex-символов.
+/// Ответ GitHub → Latest. Ссылка обязана вести на наш релиз, хэш — sha256 из 64 hex-символов, подпись — рядом с exe.
 fn parse(v: &Value) -> Option<Latest> {
     let g = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
     let version = g("tag").trim_start_matches('v').to_string();
@@ -63,7 +67,9 @@ fn parse(v: &Value) -> Option<Latest> {
     let ok_url = url.starts_with(DL_PREFIX) && url.ends_with("/likdom-hub.exe") && !url.contains('\'') && !url.contains("..");
     let ok_hash = sha256.len() == 64 && sha256.bytes().all(|b| b.is_ascii_hexdigit());
     let ok_ver = !version.is_empty() && version.split('.').all(|p| p.parse::<u64>().is_ok());
-    (ok_url && ok_hash && ok_ver).then_some(Latest { version, url, sha256 })
+    let sig_url = g("sig");
+    let ok_sig = sig_url == format!("{url}.sig");
+    (ok_url && ok_hash && ok_ver && ok_sig).then_some(Latest { version, url, sha256, sig_url })
 }
 
 /// a новее b: сравнение по числам («0.5.10» > «0.5.9»).
@@ -131,26 +137,36 @@ fn apply(l: &Latest) -> Result<(), String> {
     Ok(())
 }
 
-/// Скачать новую версию рядом с exe, сверить SHA-256 и поменять файлы местами (старый → likdom-hub.old.exe).
+/// Скачать новую версию рядом с exe, сверить SHA-256 и подпись, поменять файлы местами (старый → likdom-hub.old.exe).
 fn replace(exe: &Path, l: &Latest) -> Result<(), String> {
     let dir = exe.parent().ok_or("нет папки программы")?;
     let new = dir.join("likdom-hub.new.exe");
+    let sig = dir.join("likdom-hub.new.sig");
     let old = dir.join("likdom-hub.old.exe");
     let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
     let script = format!(
         "$ErrorActionPreference='Stop';[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;\
 $ProgressPreference='SilentlyContinue';\
 Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -Headers @{{'User-Agent'='likdom-hub'}} -Uri '{}' -OutFile '{}';\
+Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Headers @{{'User-Agent'='likdom-hub'}} -Uri '{}' -OutFile '{}';\
 @{{hash=(Get-FileHash -Algorithm SHA256 -LiteralPath '{}').Hash}}|ConvertTo-Json -Compress",
         l.url,
         q(&new),
+        l.sig_url,
+        q(&sig),
         q(&new)
     );
     let got = crate::sysinfo::run_ps(&script, Duration::from_secs(180))
         .and_then(|v| v.get("hash").and_then(Value::as_str).map(str::to_lowercase));
+    let sig_text = std::fs::read_to_string(&sig).unwrap_or_default();
+    let _ = std::fs::remove_file(&sig);
     if got.as_deref() != Some(l.sha256.as_str()) {
         let _ = std::fs::remove_file(&new);
         return Err(if got.is_none() { "не удалось скачать файл".into() } else { "контрольная сумма не совпала — файл удалён".into() });
+    }
+    if !std::fs::read(&new).map_or(false, |b| crate::sign::verify(&b, &sig_text)) {
+        let _ = std::fs::remove_file(&new);
+        return Err("подпись обновления не совпала с ключом разработчика — файл удалён".into());
     }
     let _ = std::fs::remove_file(&old);
     // Запущенный .exe нельзя перезаписать, но можно переименовать.
@@ -173,8 +189,13 @@ mod tests {
         assert!(!newer("0.5.4", "0.5.4"));
         assert!(!newer("0.5.3", "0.5.4"));
         let h = "b269e9343ddd53fedbd7e2301f1ac733b11ee0cc5c345fede185e9db684ac1e3";
-        let ok = json!({"tag": "v0.5.4", "url": "https://github.com/xARSx/likdom-hub/releases/download/v0.5.4/likdom-hub.exe", "digest": format!("sha256:{h}")});
+        let u = "https://github.com/xARSx/likdom-hub/releases/download/v0.5.4/likdom-hub.exe";
+        let ok = json!({"tag": "v0.5.4", "url": u, "digest": format!("sha256:{h}"), "sig": format!("{u}.sig")});
         assert_eq!(parse(&ok).map(|l| l.version), Some("0.5.4".into()));
+        let nosig = json!({"tag": "v0.5.4", "url": u, "digest": format!("sha256:{h}"), "sig": ""});
+        assert!(parse(&nosig).is_none(), "релиз без подписи не ставится");
+        let othersig = json!({"tag": "v0.5.4", "url": u, "digest": format!("sha256:{h}"), "sig": "https://evil.example/likdom-hub.exe.sig"});
+        assert!(parse(&othersig).is_none());
         let evil = json!({"tag": "v9.9.9", "url": "https://evil.example/likdom-hub.exe", "digest": format!("sha256:{h}")});
         assert!(parse(&evil).is_none());
         let nohash = json!({"tag": "v9.9.9", "url": "https://github.com/xARSx/likdom-hub/releases/download/v9.9.9/likdom-hub.exe", "digest": ""});
@@ -195,7 +216,7 @@ mod tests {
         assert!(std::fs::metadata(&exe).unwrap().len() > 500_000);
         assert!(!dir.join("likdom-hub.new.exe").exists());
         // Подменённый хэш: файл скачивается, но не ставится.
-        let bad = Latest { sha256: "0".repeat(64), ..l };
+        let bad = Latest { sha256: "0".repeat(64), ..l.clone() };
         assert!(replace(&exe, &bad).is_err());
         assert!(!dir.join("likdom-hub.new.exe").exists());
         std::fs::remove_dir_all(&dir).unwrap();

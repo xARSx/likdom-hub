@@ -59,19 +59,24 @@ mod procs;
 mod stats;
 mod sysinfo;
 mod categorize;
+mod sign;
 mod single;
 mod update;
 use procs::{kill_target, status_json, target_for, KillReport};
 
-/// Запуск «Завершить полностью» в отдельном потоке: окно не зависает, пока процессы закрываются.
-fn start_kill(base: &Path, path: &str, proxy: &EventLoopProxy<UserEvent>) -> Result<(), String> {
+/// Запись программы из apps.json по точному пути. Запуск, папка и закрытие принимают только такие пути.
+fn app_entry(base: &Path, path: &str) -> Result<Value, String> {
     let text = std::fs::read_to_string(base.join("apps.json")).map_err(|e| format!("apps.json не читается: {e}"))?;
     let apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
-    let app = apps
-        .iter()
+    apps.into_iter()
         .find(|a| a.get("path").and_then(Value::as_str) == Some(path))
-        .ok_or("такой программы нет в apps.json")?;
-    let target = target_for(app).ok_or("для этой программы нельзя определить процесс")?;
+        .ok_or_else(|| "такой программы нет в apps.json".into())
+}
+
+/// Запуск «Завершить полностью» в отдельном потоке: окно не зависает, пока процессы закрываются.
+fn start_kill(base: &Path, path: &str, proxy: &EventLoopProxy<UserEvent>) -> Result<(), String> {
+    let app = app_entry(base, path)?;
+    let target = target_for(&app).ok_or("для этой программы нельзя определить процесс")?;
     if !target.killable {
         return Err("эту программу Пульт не закрывает принудительно (защищённый процесс)".into());
     }
@@ -239,8 +244,12 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
     };
     let result = match cmd {
         Cmd::Save { apps } => save_apps(base, apps).map_err(|e| format!("Не удалось сохранить apps.json: {e}")),
-        Cmd::Launch { path } => launch(&path).map_err(|e| format!("Не удалось запустить: {e}")),
-        Cmd::Open { path } => open_folder(&path).map_err(|e| format!("Не удалось открыть папку: {e}")),
+        Cmd::Launch { path } => app_entry(base, &path)
+            .and_then(|_| launch(&path).map_err(|e| e.to_string()))
+            .map_err(|e| format!("Не удалось запустить: {e}")),
+        Cmd::Open { path } => app_entry(base, &path)
+            .and_then(|_| open_folder(&path).map_err(|e| e.to_string()))
+            .map_err(|e| format!("Не удалось открыть папку: {e}")),
         Cmd::Kill { path } => start_kill(base, &path, proxy),
         Cmd::KillPid { pid } => start_kill_pid(pid, proxy),
         Cmd::Update => update::install(proxy),
@@ -293,6 +302,8 @@ fn main() -> wry::Result<()> {
         })
         // Внутри окна можно открыть только сам Пульт — внешние страницы не получат доступ к IPC.
         .with_navigation_handler(|url: String| url.starts_with(ORIGIN))
+        // window.open и target=_blank: WebView2 по умолчанию открыл бы отдельное окно мимо navigation_handler.
+        .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)
         .with_ipc_handler(move |request: Request<String>| {
             if let Some(err) = handle_ipc(&ipc_base, request.body(), &ipc_proxy) {
                 let js = format!("window.toast({})", serde_json::to_string(&err).unwrap_or_default());
@@ -314,4 +325,20 @@ fn main() -> wry::Result<()> {
             _ => {}
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn launch_and_open_accept_only_listed_paths() {
+        let dir = std::env::temp_dir().join(format!("likdom-allow-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("apps.json"), "\u{feff}[{\"name\":\"Блокнот\",\"path\":\"C:\\\\Windows\\\\notepad.exe\"}]").unwrap();
+        assert!(app_entry(&dir, "C:\\Windows\\notepad.exe").is_ok());
+        assert!(app_entry(&dir, "C:\\Windows\\System32\\cmd.exe").is_err(), "чужой путь");
+        assert!(app_entry(&dir, "c:\\windows\\notepad.exe").is_err(), "только точное совпадение");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
