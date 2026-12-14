@@ -450,6 +450,18 @@ fn resolve_lnk(lnk: &Path) -> Option<LnkInfo> {
     info
 }
 
+/// Ярлык ведёт на файл, которого больше нет (программу удалили или перенесли) → путь цели.
+/// Ярлыки Store и веб-приложений (без пути к файлу) не считаются сломанными.
+pub fn lnk_target_missing(p: &Path) -> Option<String> {
+    if !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk")) {
+        return None;
+    }
+    match resolve_lnk(p)? {
+        LnkInfo::Target(t) if !t.is_empty() && !Path::new(&t).exists() => Some(t),
+        _ => None,
+    }
+}
+
 // ---------- цель для приложения из apps.json ----------
 
 fn exe_target(path_or_name: &str) -> Option<Target> {
@@ -885,6 +897,44 @@ mod tests {
             let p = a["path"].as_str().unwrap();
             println!("{:32} {:60} {}", a["name"].as_str().unwrap_or(""), format!("{:?}", target_for(a).map(|t| (t.matcher, t.killable))), st[p]);
         }
+    }
+
+    #[test]
+    fn broken_shortcut_is_detected() {
+        let dir = std::env::temp_dir().join(format!("likdom-lnk-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("prog.exe");
+        std::fs::write(&target, b"x").unwrap();
+        let mk = |lnk: &Path, to: &Path| {
+            let ps = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}');$s.TargetPath='{}';$s.Save()", lnk.display(), to.display());
+            assert!(std::process::Command::new("powershell").args(["-NoProfile", "-Command", &ps]).status().unwrap().success());
+        };
+        let (ok, broken) = (dir.join("ok.lnk"), dir.join("broken.lnk"));
+        mk(&ok, &target);
+        mk(&broken, &dir.join("gone.exe"));
+        assert_eq!(lnk_target_missing(&ok), None, "цель на месте");
+        assert!(lnk_target_missing(&broken).is_some_and(|t| t.to_lowercase().ends_with("gone.exe")), "цель удалена");
+        assert_eq!(lnk_target_missing(&target), None, "не ярлык");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Каждая программа из настоящего apps.json открывается: файл на месте, у ярлыка жива цель.
+    /// LIKDOM_BASE=<папка панели> cargo test --release live_every_app_opens -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn live_every_app_opens() {
+        let base = std::path::PathBuf::from(std::env::var("LIKDOM_BASE").expect("LIKDOM_BASE"));
+        let text = std::fs::read_to_string(base.join("apps.json")).unwrap();
+        let apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap();
+        let mut bad = Vec::new();
+        for a in &apps {
+            let (name, p) = (a["name"].as_str().unwrap_or("?"), a["path"].as_str().unwrap_or(""));
+            let why = if !Path::new(p).exists() { Some(format!("нет файла {p}")) } else { lnk_target_missing(Path::new(p)).map(|t| format!("ярлык ведёт на удалённый {t}")) };
+            println!("{} {name}{}", if why.is_some() { "НЕТ" } else { "ок " }, why.as_ref().map_or(String::new(), |w| format!(" — {w}")));
+            bad.extend(why.map(|w| format!("{name}: {w}")));
+        }
+        println!("проверено {}, не откроются {}", apps.len(), bad.len());
+        assert!(bad.is_empty(), "{bad:#?}");
     }
 
     #[test]

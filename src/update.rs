@@ -36,12 +36,13 @@ pub fn start() {
     std::thread::spawn(|| {
         std::thread::sleep(Duration::from_secs(15));
         loop {
-            if let Some(l) = fetch() {
-                if let Ok(mut g) = LATEST.lock() {
-                    *g = Some(l);
-                }
+            let got = fetch();
+            let ok = got.is_some();
+            if let (Some(l), Ok(mut g)) = (got, LATEST.lock()) {
+                *g = Some(l);
             }
-            std::thread::sleep(Duration::from_secs(6 * 3600));
+            // Сорвавшийся запрос (нет сети, GitHub или компьютер заняты) повторяем через 2 мин, а не через 6 ч.
+            std::thread::sleep(Duration::from_secs(if ok { 6 * 3600 } else { 120 }));
         }
     });
 }

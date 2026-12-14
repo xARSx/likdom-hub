@@ -137,7 +137,7 @@ fn apps_json(base: &Path) -> Vec<u8> {
         let exists = app
             .get("path")
             .and_then(Value::as_str)
-            .map(|p| !p.chars().any(char::is_control) && Path::new(p).exists())
+            .map(|p| !p.chars().any(char::is_control) && Path::new(p).exists() && procs::lnk_target_missing(Path::new(p)).is_none())
             .unwrap_or(false);
         if let Some(obj) = app.as_object_mut() {
             obj.insert("exists".into(), Value::Bool(exists));
@@ -213,6 +213,9 @@ fn save_apps(base: &Path, mut apps: Value) -> Result<(), String> {
 /// Запуск .exe / .lnk / документа или открытие папки через ShellExecuteW — без cmd и без разбора строки оболочкой.
 fn launch(path: &str) -> io::Result<()> {
     let p = checked_path(path)?;
+    if let Some(t) = procs::lnk_target_missing(p) {
+        return Err(io::Error::new(io::ErrorKind::NotFound, format!("ярлык ведёт на файл, которого больше нет: {t}")));
+    }
     let op = wide(OsStr::new("open"));
     let file = wide(p.as_os_str());
     // Для папки рабочий каталог не нужен (Проводник откроет её сам); для файла — его папка.
