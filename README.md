@@ -209,6 +209,12 @@ copy apps.example.json target\release\apps.json
 - Статистика использования не пишется на диск.
 - Нет сетевых портов, телеметрии и автозапуска.
 
+## Поддержать проект · Support
+
+Пульт бесплатный и с открытым кодом. Если он вам пригодился и хочется поддержать развитие — любая сумма по ссылке: <https://pay.cloudtips.ru/p/c30a0410> (CloudTips, карта или СБП).
+
+The app is free and open source. If it helps you, you can support further development (any amount): <https://pay.cloudtips.ru/p/c30a0410>
+
 ## Лицензия
 
 [MIT](LICENSE)
