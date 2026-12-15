@@ -504,6 +504,36 @@ mod tests {
         }
     }
 
+    /// Real Windows files with the \\?\ prefix are not "masquerade"; fakes outside Windows still are.
+    #[test]
+    fn miners_masq_check() {
+        let head = MINERS_PS.split("# --- scan").next().unwrap();
+        let probe = r#"
+$w=$env:SystemRoot
+[ordered]@{
+ real_prefixed=(Test-Masq ('\\?\'+$w+'\system32\conhost.exe') 'conhost.exe')
+ real_nt=(Test-Masq ('\??\'+$w.ToUpper()+'\System32\svchost.exe') 'svchost.exe')
+ real_plain=(Test-Masq ($w+'\explorer.exe') 'explorer.exe')
+ fake_temp=(Test-Masq 'C:\Users\x\AppData\Local\Temp\svchost.exe' 'svchost.exe')
+ fake_prefixed=(Test-Masq '\\?\C:\Users\x\Downloads\conhost.exe' 'conhost.exe')
+ fake_lookalike=(Test-Masq ($w+'\system32x\lsass.exe') 'lsass.exe')
+ other_name=(Test-Masq 'C:\Users\x\Temp\notepad.exe' 'notepad.exe')
+} | ConvertTo-Json -Compress"#;
+        let v = run_ps(&format!("{head}\n{probe}"), Duration::from_secs(60)).expect("probe");
+        for k in ["real_prefixed", "real_nt", "real_plain", "other_name"] {
+            assert_eq!(v[k], false, "{k}: {v}");
+        }
+        for k in ["fake_temp", "fake_prefixed", "fake_lookalike"] {
+            assert_eq!(v[k], true, "{k}: {v}");
+        }
+        // Full scan on this PC: genuine system processes must not be flagged as masquerade.
+        let m = run_ps(MINERS_PS, Duration::from_secs(90)).expect("scan");
+        for f in m["flagged"].as_array().unwrap() {
+            let r = f["reasons"].to_string();
+            assert!(!(r.contains("masq:") && f["path"].as_str().unwrap_or("").to_lowercase().contains("\\windows\\system32\\")), "{f}");
+        }
+    }
+
     #[test]
     fn specs_script_returns_hardware() {
         let v = run_ps(SPECS_PS, Duration::from_secs(90)).expect("specs");

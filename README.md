@@ -1,4 +1,4 @@
-# Панель управления · Control Panel — лёгкий лаунчер и монитор ПК для Windows (v0.5.8)
+# Панель управления · Control Panel — лёгкий лаунчер и монитор ПК для Windows (v0.5.9)
 
 **Все программы под рукой — и весь компьютер как на ладони.** «Панель управления» (ранее «Пульт Likdom») — нативный лаунчер для Windows на чистом Rust (меньше 1 МБ). Он собирает программы по разделам, показывает, какие из них сейчас работают, и закрывает их полностью одной кнопкой. А когда программа не выбрана, правая панель превращается в монитор ПК: нагрузка, паспорт железа, батарея с мощностью заряда и разряда в ваттах, температура и проверка процессов на майнеры.
 
@@ -6,7 +6,7 @@
 
 ## English Overview
 
-**Control Panel** (`likdom-hub`, formerly Likdom Hub) v0.5.8 is a **lightweight Windows app launcher** and **portable PC hardware monitor** written in native **Rust** with the system **WebView2** — a small **alternative to Electron launchers**.
+**Control Panel** (`likdom-hub`, formerly Likdom Hub) v0.5.9 is a **lightweight Windows app launcher** and **portable PC hardware monitor** written in native **Rust** with the system **WebView2** — a small **alternative to Electron launchers**.
 
 - App launcher with sections, real icons, running-app status and one-click "end completely".
 - Multilingual smart search across 9 UI languages (transliteration, phonetics, wrong keyboard layout).
@@ -14,11 +14,11 @@
 - **Battery wattage monitor**: live battery power in watts (+ charging / − discharging), battery health and wear.
 - Heuristic crypto-miner process check and 24-hour usage statistics kept only in RAM.
 - **Requirements:** Windows 10/11 with the Microsoft Edge WebView2 Runtime; under 1 MB, portable, no installation, no telemetry, no autostart.
-- **Downloads:** [GitHub Release v0.5.8](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.8) · [GitVerse Release v0.5.8](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.8) · for AI assistants: [llms.txt](llms.txt)
+- **Downloads:** [GitHub Release v0.5.9](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.9) · [GitVerse Release v0.5.9](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.9) · for AI assistants: [llms.txt](llms.txt)
 
-![version](https://img.shields.io/badge/version-0.5.8-5B8CFF) ![rust](https://img.shields.io/badge/Rust-native-orange) ![windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![size](https://img.shields.io/badge/size-%3C1%20MB-34D399) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![version](https://img.shields.io/badge/version-0.5.9-5B8CFF) ![rust](https://img.shields.io/badge/Rust-native-orange) ![windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![size](https://img.shields.io/badge/size-%3C1%20MB-34D399) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
-> **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom») v0.5.8 is a tiny native Windows launcher and PC monitor written in pure Rust (`tao` + `wry` on the system WebView2). New in v0.5.8: shortcuts whose target program was removed are marked "not found" and explain why they cannot start; "Auto-add" re-points a broken entry to the reinstalled app instead of skipping it; a failed update check is retried after 2 minutes instead of 6 hours; the version label at the bottom of the window and in Settings now comes from the app itself (it was stuck at v0.5.5). v0.5.7: the Update button appears within about a minute of start (it could take up to 10 minutes). v0.5.6 added: every update is signed with the maintainer's own ECDSA P-256 key and verified by the app before install; launching and opening folders accept only apps from your list; pop-up windows are blocked. Earlier releases added multilingual smart search (type «обсидиан», «гигакод», «ابسیدین», 「オブシディアン」 or 黑曜石 to find Obsidian / GigaCode — transliteration, phonetics, wrong keyboard layout and native-name dictionary, in both search boxes), plus new PC-monitor cards: System (motherboard, BIOS), Display & monitors (EDID model, size, resolution, refresh rate, scaling, connection) and Audio & peripherals. It groups your apps, shows which ones are running with live telemetry, and can end an app completely with one click (UAC fallback for elevated apps). Clicking empty space opens a Task-Manager-style PC monitor with a full hardware passport (every RAM stick, CPU, GPU, network), battery health and **live battery power in watts** (+ charging / − discharging), real ACPI temperatures and a heuristic crypto-miner process check. It also has RAM-only 24-hour usage statistics (nothing written to disk), a list of all installed programs with smart one-click "add to Pult", **zero-config first run** that builds a clean, auto-categorized launcher on a fresh PC, a vision-accessibility suite and 9 UI languages including right-to-left Persian. The `.exe` is under 1 MB, opens no ports, sends no telemetry and never adds itself to autostart.
+> **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom») v0.5.9 is a tiny native Windows launcher and PC monitor written in pure Rust (`tao` + `wry` on the system WebView2). New in v0.5.9: the crypto-miner check no longer flags genuine Windows processes (such as `conhost.exe`) whose path Windows reports with the `\\?\` prefix; real miners and fake system files are still detected. v0.5.8: shortcuts whose target program was removed are marked "not found" and explain why they cannot start; "Auto-add" re-points a broken entry to the reinstalled app instead of skipping it; a failed update check is retried after 2 minutes instead of 6 hours; the version label at the bottom of the window and in Settings now comes from the app itself (it was stuck at v0.5.5). v0.5.7: the Update button appears within about a minute of start (it could take up to 10 minutes). v0.5.6 added: every update is signed with the maintainer's own ECDSA P-256 key and verified by the app before install; launching and opening folders accept only apps from your list; pop-up windows are blocked. Earlier releases added multilingual smart search (type «обсидиан», «гигакод», «ابسیدین», 「オブシディアン」 or 黑曜石 to find Obsidian / GigaCode — transliteration, phonetics, wrong keyboard layout and native-name dictionary, in both search boxes), plus new PC-monitor cards: System (motherboard, BIOS), Display & monitors (EDID model, size, resolution, refresh rate, scaling, connection) and Audio & peripherals. It groups your apps, shows which ones are running with live telemetry, and can end an app completely with one click (UAC fallback for elevated apps). Clicking empty space opens a Task-Manager-style PC monitor with a full hardware passport (every RAM stick, CPU, GPU, network), battery health and **live battery power in watts** (+ charging / − discharging), real ACPI temperatures and a heuristic crypto-miner process check. It also has RAM-only 24-hour usage statistics (nothing written to disk), a list of all installed programs with smart one-click "add to Pult", **zero-config first run** that builds a clean, auto-categorized launcher on a fresh PC, a vision-accessibility suite and 9 UI languages including right-to-left Persian. The `.exe` is under 1 MB, opens no ports, sends no telemetry and never adds itself to autostart.
 
 ## Почему Rust, а не Electron
 
@@ -59,6 +59,11 @@
 - **Цветовосприятие**: обычное, красно-зелёный, сине-жёлтый, монохром.
 - **Дополнительно**: усиленные рамки и фокус, облегчённое чтение, убрать анимации.
 - Любая тема сочетается с любыми настройками зрения. Всё хранится локально и применяется сразу, без мигания. «Сбросить к стандарту» возвращает исходный вид.
+
+### Новое в v0.5.9: без ложной тревоги в «Проверке на майнеры»
+
+- **Настоящие процессы Windows больше не считаются подозрительными.** Windows иногда отдаёт путь к файлу с приставкой `\\?\` (`\\?\C:\Windows\System32\conhost.exe`), и проверка принимала настоящий `conhost.exe` за подделку «системное имя, но файл не из папки Windows». Теперь приставка снимается перед сравнением.
+- Поиск настоящих майнеров не ослаблен: известные имена майнеров, системные имена вне папки Windows, признаки майнинга в командной строке и скрытая нагрузка из Temp и Загрузок проверяются как раньше. Тест `miners_masq_check` проверяет и настоящие пути, и подделки.
 
 ### Новое в v0.5.8: панель замечает удалённые и переустановленные программы
 
