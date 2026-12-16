@@ -44,7 +44,8 @@ enum UserEvent {
 #[derive(Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
 enum Cmd {
-    Save { apps: Value },
+    /// version — отметка apps.json, с которой окно загрузило список (см. apps_version).
+    Save { apps: Value, version: String },
     Launch { path: String },
     Open { path: String },
     /// «Завершить полностью»: путь обязан быть в apps.json, имя процесса из IPC не принимается.
@@ -146,6 +147,13 @@ fn apps_json(base: &Path) -> Vec<u8> {
     serde_json::to_vec(&apps).unwrap_or_else(|_| b"[]".to_vec())
 }
 
+/// Отметка версии apps.json: время изменения (нс) и размер. Нет файла — "0-0".
+fn apps_version(base: &Path) -> String {
+    let Ok(m) = std::fs::metadata(base.join("apps.json")) else { return "0-0".into() };
+    let t = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos());
+    format!("{t}-{}", m.len())
+}
+
 /// Имя иконки: только [A-Za-z0-9._-], расширение .png, без "..".
 fn safe_icon_name(name: &str) -> bool {
     !name.is_empty()
@@ -172,6 +180,7 @@ fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
     match path {
         "/" | "/index.html" => (200, "text/html; charset=utf-8", INDEX_HTML.as_bytes().to_vec()),
         "/api/apps" => (200, "application/json; charset=utf-8", apps_json(base)),
+        "/apps-version" => (200, "text/plain; charset=utf-8", apps_version(base).into_bytes()),
         "/status.json" => (200, "application/json; charset=utf-8", status_json(base)),
         "/system-specs.json" => (200, "application/json; charset=utf-8", sysinfo::specs_json()),
         "/system-live.json" => (200, "application/json; charset=utf-8", sysinfo::live_json()),
@@ -194,7 +203,12 @@ fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
 }
 
 /// Сохраняем apps.json атомарно: сначала apps.json.tmp, потом замена.
-fn save_apps(base: &Path, mut apps: Value) -> Result<(), String> {
+/// Если файл изменился после загрузки окна (его дописала другая программа), отказываем —
+/// иначе устаревший список сотрёт чужие записи. Возвращаем новую отметку версии.
+fn save_apps(base: &Path, mut apps: Value, version: &str) -> Result<String, String> {
+    if apps_version(base) != version {
+        return Err("список программ изменили в другом месте. Окно уже подхватывает новый список — повторите правку".into());
+    }
     let list = apps.as_array_mut().ok_or("ожидался массив программ")?;
     for app in list.iter_mut() {
         if let Some(obj) = app.as_object_mut() {
@@ -207,7 +221,8 @@ fn save_apps(base: &Path, mut apps: Value) -> Result<(), String> {
     std::fs::rename(&tmp, base.join("apps.json")).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         e.to_string()
-    })
+    })?;
+    Ok(apps_version(base))
 }
 
 /// Запуск .exe / .lnk / документа или открытие папки через ShellExecuteW — без cmd и без разбора строки оболочкой.
@@ -246,7 +261,11 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
         Err(e) => return Some(format!("Ошибка команды: {e}")),
     };
     let result = match cmd {
-        Cmd::Save { apps } => save_apps(base, apps).map_err(|e| format!("Не удалось сохранить apps.json: {e}")),
+        Cmd::Save { apps, version } => save_apps(base, apps, &version)
+            .map(|v| {
+                let _ = proxy.send_event(UserEvent::Js(format!("window.appsSaved({})", serde_json::to_string(&v).unwrap_or_default())));
+            })
+            .map_err(|e| format!("Не удалось сохранить apps.json: {e}")),
         Cmd::Launch { path } => app_entry(base, &path)
             .and_then(|_| launch(&path).map_err(|e| e.to_string()))
             .map_err(|e| format!("Не удалось запустить: {e}")),
@@ -342,6 +361,31 @@ mod tests {
         assert!(app_entry(&dir, "C:\\Windows\\notepad.exe").is_ok());
         assert!(app_entry(&dir, "C:\\Windows\\System32\\cmd.exe").is_err(), "чужой путь");
         assert!(app_entry(&dir, "c:\\windows\\notepad.exe").is_err(), "только точное совпадение");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn save_refuses_when_file_changed_since_load() {
+        let dir = std::env::temp_dir().join(format!("likdom-save-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(apps_version(&dir), "0-0", "нет файла");
+        std::fs::write(dir.join("apps.json"), "[{\"name\":\"A\",\"path\":\"a\"}]").unwrap();
+        let loaded = apps_version(&dir);
+        assert_eq!(apps_version(&dir), loaded, "отметка стабильна без изменений");
+        // Другая программа дописала карточку после загрузки окна.
+        std::fs::write(dir.join("apps.json"), "[{\"name\":\"A\",\"path\":\"a\"},{\"name\":\"Планер\",\"path\":\"b\"}]").unwrap();
+        let changed = apps_version(&dir);
+        assert_ne!(changed, loaded, "отметка меняется при дописывании");
+        let stale = serde_json::json!([{ "name": "A", "path": "a", "notes": "x" }]);
+        assert!(save_apps(&dir, stale.clone(), &loaded).is_err(), "устаревший список не пишется");
+        assert!(std::fs::read_to_string(dir.join("apps.json")).unwrap().contains("Планер"), "чужая запись цела");
+        // Со свежей отметкой сохранение проходит и возвращает новую отметку.
+        let fresh = serde_json::json!([{ "name": "A", "path": "a", "exists": true }, { "name": "Планер", "path": "b" }]);
+        let v = save_apps(&dir, fresh, &changed).unwrap();
+        assert_eq!(v, apps_version(&dir));
+        let text = std::fs::read_to_string(dir.join("apps.json")).unwrap();
+        assert!(text.contains("Планер") && !text.contains("exists"));
+        assert!(save_apps(&dir, stale, &changed).is_err(), "старая отметка после своей записи уже не годится");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

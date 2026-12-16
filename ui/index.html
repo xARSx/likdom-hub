@@ -398,7 +398,7 @@ const BASECATS=CATS;
 // Разделы: «Все», затем старые разделы и новые умные разделы — только те, где есть программы, плюс любые свои разделы из apps.json.
 function catsNow(){const used=new Set(apps.map(a=>a.category));const known=BASECATS.slice(1).concat(NEWCATS);const ks=new Set(known.map(c=>c[0]));
  const out=[BASECATS[0]].concat(known.filter(c=>used.has(c[0])));for(const c of used)if(c&&!ks.has(c)&&c!=="Все")out.push([c,GENICON]);return out}
-let apps=[],cat="Все",q="",offOnly=false,runOnly=false,sel=null,confirmDel=false,confirmKill=false,st={},stKey="";
+let appsVer="",appsLoading=false,apps=[],cat="Все",q="",offOnly=false,runOnly=false,sel=null,confirmDel=false,confirmKill=false,st={},stKey="";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const send=o=>window.ipc.postMessage(JSON.stringify(o));
@@ -609,13 +609,21 @@ function liveHTML(a){const s=S(a);if(!s.running)return "";
 function updLive(){const el=$("live");if(!el)return;const a=apps[sel];const htm=a?liveHTML(a):"";
  if(htm){if(el._h!==htm){el.innerHTML=htm;el._h=htm}el.style.display=""}else{el.style.display="none";el._h=""}}
 function render(){renderNav();renderGrid();renderInsp();updKill();updLive()}
-function save(){send({cmd:"save",apps:apps.map(({exists,...r})=>r)})}
+function save(){send({cmd:"save",version:appsVer,apps:apps.map(({exists,...r})=>r)})}
+window.appsSaved=v=>{appsVer=v};
+// apps.json могут дописать другие программы: перечитываем список, сохраняя поиск, раздел, выбранную карточку и набранную заметку.
+function loadApps(){if(appsLoading)return Promise.resolve();appsLoading=true;
+ return fetch("/apps-version",{cache:"no-store"}).then(r=>r.text()).then(v=>fetch("/api/apps",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  const a=apps[sel],p=a&&a.path,n=$("notes"),typed=n&&a&&n.value!==(a.notes||"")?n.value:null,foc=n&&n===document.activeElement;
+  appsVer=v;apps=Array.isArray(d)?d:[];const i=p?apps.findIndex(x=>x.path===p):-1;if(i<0){confirmDel=false;confirmKill=false}sel=i<0?null:i;render();
+  const m=$("notes");if(m&&typed!==null)m.value=typed;if(m&&foc)m.focus()})).finally(()=>{appsLoading=false})}
 function launch(i){const a=apps[i];if(!a)return;send({cmd:"launch",path:a.path});toast(t("launching",{name:a.name}));setTimeout(pollStatus,900);setTimeout(pollStatus,2500)}
 function select(i){if(sel!==i){sel=i;confirmDel=false;confirmKill=false}renderGrid();renderInsp();updKill();updLive()}
 function applyStatus(){renderNav();
  document.querySelectorAll("#grid .card").forEach(c=>{const a=apps[+c.dataset.i];if(!a)return;const r=S(a).running;c.classList.toggle("isrun",r);const s=S(a),want=!!(s.running&&s.killable);c.classList.toggle("hasx",want);const xo=c.querySelector(".xclose");if(want&&!xo)c.insertAdjacentHTML("beforeend",xbtn(a,+c.dataset.i));else if(!want&&xo)xo.remove();const b=c.querySelector(".bd");if(b)b.innerHTML=badge(a)});
  if(runOnly)renderGrid();updKill();updLive()}
 function pollStatus(){if(document.hidden)return Promise.resolve();
+ if(appsVer)fetch("/apps-version",{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v!==appsVer)return loadApps()}).catch(()=>{});
  return fetch("/status.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{const k=JSON.stringify(d);if(k!==stKey){stKey=k;st=d&&typeof d==="object"?d:{};applyStatus()}else updLive()}).catch(()=>{})}
 setInterval(pollStatus,2750);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollStatus()});
@@ -848,5 +856,5 @@ $("instb").onclick=()=>{$("inback").classList.add("show");inRender();inLoad(fals
 $("inclose").onclick=()=>$("inback").classList.remove("show");$("inback").onclick=e=>{if(e.target===$("inback"))$("inback").classList.remove("show")};
 loadSpecs();
 
-window.onerror=(m)=>toast(t("uiErr",{m}));applyLang();pollStatus();fetch("/api/apps").then(r=>r.json()).then(d=>{apps=Array.isArray(d)?d:[];render();pollStatus()}).catch(e=>{toast(t("loadErr"));render()});
+window.onerror=(m)=>toast(t("uiErr",{m}));applyLang();pollStatus();loadApps().then(pollStatus).catch(e=>{toast(t("loadErr"));render()});
 </script></body></html>
