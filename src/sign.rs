@@ -53,6 +53,12 @@ fn sha256(data: &[u8]) -> Option<[u8; 32]> {
     (unsafe { BCryptHash(alg.0, std::ptr::null(), 0, data.as_ptr(), len, out.as_mut_ptr(), 32) } == 0).then_some(out)
 }
 
+/// Сверяет SHA-256 файла с контрольной суммой из релиза.
+pub(crate) fn matches_sha256(data: &[u8], expected_hex: &str) -> bool {
+    let (Some(expected), Some(actual)) = (unhex(expected_hex), sha256(data)) else { return false };
+    expected.as_slice() == actual.as_slice()
+}
+
 fn verify_with(key_hex: &str, data: &[u8], sig_hex: &str) -> bool {
     let (Some(key), Some(sig), Some(hash)) = (unhex(key_hex), unhex(sig_hex), sha256(data)) else { return false };
     if key.len() != 72 || sig.len() != 64 {

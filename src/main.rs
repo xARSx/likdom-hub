@@ -131,9 +131,22 @@ fn checked_path(path: &str) -> io::Result<&Path> {
 }
 
 /// Список программ + поле exists (есть ли файл на диске).
-fn apps_json(base: &Path) -> Vec<u8> {
-    let text = std::fs::read_to_string(base.join("apps.json")).unwrap_or_else(|_| "[]".into());
-    let mut apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_default();
+fn read_apps(base: &Path) -> Result<Vec<Value>, String> {
+    let text = match std::fs::read_to_string(base.join("apps.json")) {
+        Ok(text) => text,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e.to_string()),
+    };
+    let apps: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+        .map_err(|e| e.to_string())?;
+    if apps.iter().any(|a| !a.is_object()) {
+        return Err("некорректная запись программы".into());
+    }
+    Ok(apps)
+}
+
+fn apps_json(base: &Path) -> Result<Vec<u8>, String> {
+    let mut apps = read_apps(base)?;
     for app in apps.iter_mut() {
         let exists = app
             .get("path")
@@ -144,7 +157,7 @@ fn apps_json(base: &Path) -> Vec<u8> {
             obj.insert("exists".into(), Value::Bool(exists));
         }
     }
-    serde_json::to_vec(&apps).unwrap_or_else(|_| b"[]".to_vec())
+    serde_json::to_vec(&apps).map_err(|e| e.to_string())
 }
 
 /// Отметка версии apps.json: время изменения (нс) и размер. Нет файла — "0-0".
@@ -179,7 +192,10 @@ fn read_icon(base: &Path, name: &str) -> Option<Vec<u8>> {
 fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
     match path {
         "/" | "/index.html" => (200, "text/html; charset=utf-8", INDEX_HTML.as_bytes().to_vec()),
-        "/api/apps" => (200, "application/json; charset=utf-8", apps_json(base)),
+        "/api/apps" => match apps_json(base) {
+            Ok(data) => (200, "application/json; charset=utf-8", data),
+            Err(_) => (500, "text/plain", b"Invalid apps.json".to_vec()),
+        },
         "/apps-version" => (200, "text/plain; charset=utf-8", apps_version(base).into_bytes()),
         "/status.json" => (200, "application/json; charset=utf-8", status_json(base)),
         "/system-specs.json" => (200, "application/json; charset=utf-8", sysinfo::specs_json()),
@@ -209,6 +225,7 @@ fn save_apps(base: &Path, mut apps: Value, version: &str) -> Result<String, Stri
     if apps_version(base) != version {
         return Err("список программ изменили в другом месте. Окно уже подхватывает новый список — повторите правку".into());
     }
+    read_apps(base)?; // Не затирать повреждённый или недоступный файл.
     let list = apps.as_array_mut().ok_or("ожидался массив программ")?;
     for app in list.iter_mut() {
         if let Some(obj) = app.as_object_mut() {
@@ -362,6 +379,24 @@ mod tests {
         assert!(app_entry(&dir, "C:\\Windows\\System32\\cmd.exe").is_err(), "чужой путь");
         assert!(app_entry(&dir, "c:\\windows\\notepad.exe").is_err(), "только точное совпадение");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn invalid_apps_are_protected_until_repaired() {
+        let dir = std::env::temp_dir().join(format!("likdom-invalid-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("apps.json");
+        assert_eq!(route(&dir, "/api/apps").0, 200);
+        for bad in ["[", "{}", "[null]", ""] {
+            std::fs::write(&file, bad).unwrap();
+            assert_eq!(route(&dir, "/api/apps").0, 500);
+            assert!(save_apps(&dir, serde_json::json!([]), &apps_version(&dir)).is_err());
+            assert_eq!(std::fs::read_to_string(&file).unwrap(), bad);
+        }
+        std::fs::write(&file, "\u{feff}[]").unwrap();
+        assert_eq!(route(&dir, "/api/apps").0, 200);
+        assert!(save_apps(&dir, serde_json::json!([]), &apps_version(&dir)).is_ok());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

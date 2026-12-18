@@ -150,24 +150,25 @@ fn replace(exe: &Path, l: &Latest) -> Result<(), String> {
 $ProgressPreference='SilentlyContinue';\
 Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -Headers @{{'User-Agent'='likdom-hub'}} -Uri '{}' -OutFile '{}';\
 Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Headers @{{'User-Agent'='likdom-hub'}} -Uri '{}' -OutFile '{}';\
-@{{hash=(Get-FileHash -Algorithm SHA256 -LiteralPath '{}').Hash}}|ConvertTo-Json -Compress",
+'true'",
         l.url,
         q(&new),
         l.sig_url,
-        q(&sig),
-        q(&new)
+        q(&sig)
     );
-    let got = crate::sysinfo::run_ps(&script, Duration::from_secs(180))
-        .and_then(|v| v.get("hash").and_then(Value::as_str).map(str::to_lowercase));
-    let sig_text = std::fs::read_to_string(&sig).unwrap_or_default();
+    let downloaded = crate::sysinfo::run_ps(&script, Duration::from_secs(180)) == Some(Value::Bool(true));
+    let checked = (|| {
+        if !downloaded {
+            return Err("не удалось скачать файл обновления или подпись");
+        }
+        let bytes = std::fs::read(&new).map_err(|_| "не удалось прочитать скачанный файл обновления")?;
+        let sig_text = std::fs::read_to_string(&sig).map_err(|_| "не удалось прочитать скачанную подпись")?;
+        validate_payload(&bytes, &l.sha256, &sig_text)
+    })();
     let _ = std::fs::remove_file(&sig);
-    if got.as_deref() != Some(l.sha256.as_str()) {
+    if let Err(e) = checked {
         let _ = std::fs::remove_file(&new);
-        return Err(if got.is_none() { "не удалось скачать файл".into() } else { "контрольная сумма не совпала — файл удалён".into() });
-    }
-    if !std::fs::read(&new).map_or(false, |b| crate::sign::verify(&b, &sig_text)) {
-        let _ = std::fs::remove_file(&new);
-        return Err("подпись обновления не совпала с ключом разработчика — файл удалён".into());
+        return Err(e.into());
     }
     let _ = std::fs::remove_file(&old);
     // Запущенный .exe нельзя перезаписать, но можно переименовать.
@@ -175,6 +176,16 @@ Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Headers @{{'User-Agent'='likd
     if let Err(e) = std::fs::rename(&new, exe) {
         let _ = std::fs::rename(&old, exe);
         return Err(e.to_string());
+    }
+    Ok(())
+}
+
+fn validate_payload(bytes: &[u8], expected_sha256: &str, signature: &str) -> Result<(), &'static str> {
+    if !crate::sign::matches_sha256(bytes, expected_sha256) {
+        return Err("контрольная сумма не совпала — файл удалён");
+    }
+    if !crate::sign::verify(bytes, signature) {
+        return Err("подпись обновления не совпала с ключом разработчика — файл удалён");
     }
     Ok(())
 }
@@ -204,6 +215,16 @@ mod tests {
     }
 
     /// Живая замена в пустой папке: настоящая загрузка с GitHub, сверка хэша, обмен файлов.
+    #[test]
+    fn verify_checksum_and_signature() {
+        let bytes = b"likdom-test";
+        let hash = "3ee8aee4ab934e64f347039c031388a324ec8c5dcb43f37c7927db3afd82cef5";
+        let sig = "9a8145a78953f16e5bf2753b493cf98db3c2d2a9bb3e5f30252a9fb1c2222ed91a158830d5b37e8bec3231e0f00ee3a1534b9115359370237d1d2a0deb7c26ff";
+        assert!(validate_payload(bytes, hash, sig).is_ok());
+        assert!(validate_payload(b"likdom-tesT", hash, sig).unwrap_err().contains("контрольная сумма"));
+        assert!(validate_payload(bytes, hash, &"00".repeat(64)).unwrap_err().contains("подпись"));
+    }
+
     #[test]
     #[ignore]
     fn live_replace() {

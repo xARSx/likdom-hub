@@ -44,6 +44,8 @@ extern "system" {
     fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
     fn QueryFullProcessImageNameW(process: *mut c_void, flags: u32, name: *mut u16, size: *mut u32) -> i32;
     fn TerminateProcess(process: *mut c_void, code: u32) -> i32;
+    fn ProcessIdToSessionId(pid: u32, session: *mut u32) -> i32;
+    fn GetExitCodeProcess(process: *mut c_void, code: *mut u32) -> i32;
     fn GetLastError() -> u32;
     fn WaitForSingleObject(handle: *mut c_void, ms: u32) -> u32;
     fn GetProcessTimes(process: *mut c_void, created: *mut FileTime, exited: *mut FileTime, kernel: *mut FileTime, user: *mut FileTime) -> i32;
@@ -229,7 +231,9 @@ fn matches(m: &Matcher, p: &Proc, paths: &mut HashMap<u32, Option<String>>) -> b
                 None => true,
                 Some(want) => match paths.entry(p.pid).or_insert_with(|| image_path(p.pid)) {
                     Some(have) => have == want,
-                    None => true, // путь не прочитать (чужие права) — полагаемся на имя
+                    // При выходе Electron дочерний процесс ещё виден по имени,
+                    // но путь уже недоступен. Одного имени недостаточно для UAC.
+                    None => false,
                 },
             }
         }
@@ -239,6 +243,28 @@ fn matches(m: &Matcher, p: &Proc, paths: &mut HashMap<u32, Option<String>>) -> b
             .or_insert_with(|| image_path(p.pid))
             .as_deref()
             .is_some_and(|pp| package_matches(pp, name, publisher)),
+    }
+}
+
+// Службы (сеанс 0) и приложения других пользователей не принадлежат карточке.
+fn in_current_session(pid: u32) -> bool {
+    let (mut current, mut other) = (0, 0);
+    unsafe {
+        ProcessIdToSessionId(std::process::id(), &mut current) != 0 && current != 0
+            && ProcessIdToSessionId(pid, &mut other) != 0 && current == other
+    }
+}
+
+// Процесс может оставаться в снимке после выхода, пока другой процесс держит дескриптор.
+fn exited(pid: u32) -> bool {
+    unsafe {
+        let handle = OpenProcess(0x0010_0000, 0, pid); // SYNCHRONIZE
+        if handle.is_null() {
+            return GetLastError() == 87; // ERROR_INVALID_PARAMETER: PID уже отсутствует
+        }
+        let done = WaitForSingleObject(handle, 0) == 0;
+        CloseHandle(handle);
+        done
     }
 }
 
@@ -255,7 +281,7 @@ fn pids_of(m: &Matcher, procs: &[Proc], paths: &mut HashMap<u32, Option<String>>
         return v;
     }
     let me = std::process::id();
-    procs.iter().filter(|p| p.pid != me && p.pid != 0 && matches(m, p, paths)).map(|p| p.pid).collect()
+    procs.iter().filter(|p| p.pid != me && p.pid != 0 && matches(m, p, paths) && in_current_session(p.pid) && !exited(p.pid)).map(|p| p.pid).collect()
 }
 
 const BROWSERS: &[&str] = &["chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe", "opera.exe", "yandex.exe", "browser.exe"];
@@ -733,11 +759,14 @@ fn elevated_taskkill(pids: &[u32]) -> Elevated {
         if ShellExecuteExW(&mut info) == 0 {
             return if GetLastError() == 1223 { Elevated::Cancelled } else { Elevated::Failed };
         }
-        if !info.h_process.is_null() {
-            WaitForSingleObject(info.h_process, 15_000);
-            CloseHandle(info.h_process);
+        if info.h_process.is_null() {
+            return Elevated::Failed;
         }
-        Elevated::Done
+        let mut code = 0;
+        let ok = WaitForSingleObject(info.h_process, 15_000) == 0
+            && GetExitCodeProcess(info.h_process, &mut code) != 0 && code == 0;
+        CloseHandle(info.h_process);
+        if ok { Elevated::Done } else { Elevated::Failed }
     }
 }
 
@@ -757,13 +786,13 @@ pub fn kill_target(t: &Target) -> KillReport {
         EnumWindows(close_cb, &pids as *const Vec<u32> as isize);
     }
     std::thread::sleep(Duration::from_millis(400));
-    let mut denied = 0;
+    let mut denied = Vec::new();
     let mut left = matching_pids(&t.matcher, &snapshot());
     for _ in 0..3 {
-        denied = 0;
+        denied.clear();
         for pid in &left {
             if terminate(*pid) == Err(ERROR_ACCESS_DENIED) {
-                denied += 1;
+                denied.push(*pid);
             }
         }
         std::thread::sleep(Duration::from_millis(150));
@@ -773,27 +802,29 @@ pub fn kill_target(t: &Target) -> KillReport {
         }
     }
     let (mut elevated, mut cancelled) = (false, false);
-    if !left.is_empty() && denied > 0 {
-        match elevated_taskkill(&left) {
+    // Перед UAC даём завершающимся процессам выйти. Не передаём новые PID от перезапуска.
+    denied.retain(|pid| left.contains(pid));
+    if !denied.is_empty() {
+        std::thread::sleep(Duration::from_millis(500));
+        left = matching_pids(&t.matcher, &snapshot());
+        denied.retain(|pid| left.contains(pid));
+    }
+    if !denied.is_empty() {
+        match elevated_taskkill(&denied) {
             Elevated::Cancelled => cancelled = true,
             Elevated::Failed => {}
-            Elevated::Done => {
-                elevated = true;
-                for _ in 0..8 {
-                    left = matching_pids(&t.matcher, &snapshot());
-                    if left.is_empty() {
-                        break;
-                    }
-                    std::thread::sleep(Duration::from_millis(150));
-                }
-            }
+            Elevated::Done => elevated = true,
         }
-        left = matching_pids(&t.matcher, &snapshot());
+        for _ in 0..10 {
+            left = matching_pids(&t.matcher, &snapshot());
+            if left.is_empty() || cancelled { break; }
+            std::thread::sleep(Duration::from_millis(200));
+        }
     }
     KillReport {
         found: pids.len(),
         remaining: left.len(),
-        denied: if left.is_empty() { 0 } else { denied },
+        denied: denied.iter().filter(|pid| left.contains(pid)).count(),
         elevated: elevated && left.is_empty(),
         cancelled,
     }
@@ -840,7 +871,10 @@ pub fn kill_pid(pid: u32) -> KillReport {
     match terminate(pid) {
         Ok(()) => KillReport { found: 1, remaining: 0, denied: 0, elevated: false, cancelled: false },
         Err(e) if e == ERROR_ACCESS_DENIED => match elevated_taskkill(&[pid]) {
-            Elevated::Done => KillReport { found: 1, remaining: 0, denied: 0, elevated: true, cancelled: false },
+            Elevated::Done => {
+                let done = exited(pid);
+                KillReport { found: 1, remaining: usize::from(!done), denied: 0, elevated: done, cancelled: false }
+            }
             Elevated::Cancelled => KillReport { found: 1, remaining: 1, denied: 0, elevated: false, cancelled: true },
             Elevated::Failed => KillReport { found: 1, remaining: 1, denied: 1, elevated: false, cancelled: false },
         },
@@ -974,6 +1008,30 @@ mod tests {
     fn directories_are_never_running() {
         let app = json!({"path": std::env::temp_dir().to_string_lossy()});
         assert!(target_for(&app).is_none());
+    }
+
+    #[test]
+    fn shortcut_requires_a_verified_executable() {
+        let name = "gigacode.exe".to_string();
+        let path = r"c:\apps\gigacode.exe".to_string();
+        let m = Matcher::Exe { name: name.clone(), path: Some(path.clone()) };
+        let p = Proc { pid: 42, name };
+        let mut paths = HashMap::from([(42, None)]);
+        assert!(!matches(&m, &p, &mut paths));
+        paths.insert(42, Some(r"c:\other\gigacode.exe".into()));
+        assert!(!matches(&m, &p, &mut paths));
+        paths.insert(42, Some(path));
+        assert!(matches(&m, &p, &mut paths));
+    }
+
+    #[test]
+    fn current_session_and_exit_state() {
+        assert!(in_current_session(std::process::id()));
+        assert!(!in_current_session(0));
+        assert!(!exited(std::process::id()));
+        let mut child = std::process::Command::new("cmd.exe").args(["/d", "/c", "exit", "0"]).spawn().unwrap();
+        child.wait().unwrap();
+        assert!(exited(child.id()));
     }
 
     #[test]
