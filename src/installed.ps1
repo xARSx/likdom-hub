@@ -30,4 +30,19 @@ Get-ChildItem -LiteralPath $sm -Recurse -Filter *.lnk | ? { $_.FullName -notmatc
  if($r.ContainsKey($key)){ if(-not $r[$key].exe){ $r[$key].exe=$_.FullName }; return }
  if(-not $web){ $have[$t.ToLower()]=1 }
  $r[$key]=[ordered]@{name=$n; publisher=''; version=''; location=[IO.Path]::GetDirectoryName($t); exe=$_.FullName; src=$(if($_.FullName -like "$env:APPDATA*"){'user'}else{'machine'})} }
+# Ярлыки рабочего стола (свой и общий): программы без установщика — просто папка с .exe или скриптом.
+# Ярлык на python/node/cmd… узнаём по цели вместе с аргументами: цель у таких программ общая.
+$dt=[Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('CommonDesktopDirectory')
+$dt | ? { $_ -and (Test-Path -LiteralPath $_) } | % { Get-ChildItem -LiteralPath $_ -Filter *.lnk } | % {
+ $l=$sh.CreateShortcut($_.FullName); $t=[string]$l.TargetPath; $a=([string]$l.Arguments).Trim()
+ $web=($t -match '(_proxy|chrome|msedge)\.exe$') -and ($a -match '--app-id=')
+ $own=$a -and ($t -match '\\(pythonw?|pyw?|node|javaw?|cmd|powershell|pwsh|wscript|cscript|mshta)\.exe$')
+ if(-not $web -and ($t -notmatch '\.(exe|bat|cmd|pyw?|jar)$' -or $t -match 'unins|uninstall|setup|installer|helper|crashpad|likdom-hub\.exe$' -or -not (Test-Path -LiteralPath $t))){ return }
+ $id=$(if($own){ "$t|$a" }else{ $t }).ToLower()
+ if(-not $web -and ($have.ContainsKey($id) -or (-not $own -and $t -like "$env:windir\*"))){ return }
+ $n=$_.BaseName.Trim(); $key=$n.ToLower()
+ if($n -match 'uninstall|удалить|удаление|readme|help|справка|website|сайт'){ return }
+ if($r.ContainsKey($key)){ if(-not $r[$key].exe){ $r[$key].exe=$_.FullName; $r[$key].desk=$true }; return }
+ if(-not $web){ $have[$id]=1 }
+ $r[$key]=[ordered]@{name=$n; publisher=''; version=''; location=[IO.Path]::GetDirectoryName($t); exe=$_.FullName; src=$(if($_.FullName -like "$env:PUBLIC\*"){'machine'}else{'user'}); desk=$true} }
 @($r.Values | Sort-Object { $_.name }) | ConvertTo-Json -Depth 3 -Compress

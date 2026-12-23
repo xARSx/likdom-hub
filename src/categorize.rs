@@ -153,6 +153,7 @@ pub fn first_run(base: &std::path::Path) {
     if out.is_empty() {
         return;
     }
+    crate::desktop::adopt(base, &mut out, &crate::desktop::dirs());
     // Повторная проверка: пока шло сканирование, apps.json мог появиться.
     if std::fs::read_to_string(&file).ok().map_or(false, |t| serde_json::from_str::<Value>(t.trim_start_matches('\u{feff}')).ok().and_then(|v| v.as_array().map(|a| !a.is_empty())).unwrap_or(true)) {
         return;

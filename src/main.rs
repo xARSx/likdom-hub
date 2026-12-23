@@ -52,10 +52,13 @@ enum Cmd {
     Kill { path: String },
     /// «Проверка на майнеры»: завершить процесс по PID — только если он в последнем списке подозрительных.
     KillPid { pid: u32 },
+    /// Убрать со стола ярлыки, которые Пульт уже скопировал к себе (список хранит Rust, пути из IPC не принимаются).
+    TidyDesktop { remove: bool },
     /// «Обновить»: скачать новую версию с GitHub и перезапуститься.
     Update,
 }
 
+mod desktop;
 mod procs;
 mod stats;
 mod sysinfo;
@@ -221,7 +224,7 @@ fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
 /// Сохраняем apps.json атомарно: сначала apps.json.tmp, потом замена.
 /// Если файл изменился после загрузки окна (его дописала другая программа), отказываем —
 /// иначе устаревший список сотрёт чужие записи. Возвращаем новую отметку версии.
-fn save_apps(base: &Path, mut apps: Value, version: &str) -> Result<String, String> {
+fn save_apps(base: &Path, mut apps: Value, version: &str) -> Result<(String, usize), String> {
     if apps_version(base) != version {
         return Err("список программ изменили в другом месте. Окно уже подхватывает новый список — повторите правку".into());
     }
@@ -232,6 +235,7 @@ fn save_apps(base: &Path, mut apps: Value, version: &str) -> Result<String, Stri
             obj.remove("exists");
         }
     }
+    let copied = desktop::adopt(base, list, &desktop::dirs());
     let text = serde_json::to_string_pretty(&apps).map_err(|e| e.to_string())?;
     let tmp = base.join("apps.json.tmp");
     std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
@@ -239,7 +243,9 @@ fn save_apps(base: &Path, mut apps: Value, version: &str) -> Result<String, Stri
         let _ = std::fs::remove_file(&tmp);
         e.to_string()
     })?;
-    Ok(apps_version(base))
+    let n = copied.len();
+    desktop::remember(copied);
+    Ok((apps_version(base), n))
 }
 
 /// Запуск .exe / .lnk / документа или открытие папки через ShellExecuteW — без cmd и без разбора строки оболочкой.
@@ -279,8 +285,8 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
     };
     let result = match cmd {
         Cmd::Save { apps, version } => save_apps(base, apps, &version)
-            .map(|v| {
-                let _ = proxy.send_event(UserEvent::Js(format!("window.appsSaved({})", serde_json::to_string(&v).unwrap_or_default())));
+            .map(|(v, copied)| {
+                let _ = proxy.send_event(UserEvent::Js(format!("window.appsSaved({},{copied})", serde_json::to_string(&v).unwrap_or_default())));
             })
             .map_err(|e| format!("Не удалось сохранить apps.json: {e}")),
         Cmd::Launch { path } => app_entry(base, &path)
@@ -291,6 +297,7 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
             .map_err(|e| format!("Не удалось открыть папку: {e}")),
         Cmd::Kill { path } => start_kill(base, &path, proxy),
         Cmd::KillPid { pid } => start_kill_pid(pid, proxy),
+        Cmd::TidyDesktop { remove } => desktop::tidy(remove).map_err(|e| format!("Не удалось убрать ярлыки со стола: {e}")),
         Cmd::Update => update::install(proxy),
     };
     result.err()
@@ -416,7 +423,7 @@ mod tests {
         assert!(std::fs::read_to_string(dir.join("apps.json")).unwrap().contains("Планер"), "чужая запись цела");
         // Со свежей отметкой сохранение проходит и возвращает новую отметку.
         let fresh = serde_json::json!([{ "name": "A", "path": "a", "exists": true }, { "name": "Планер", "path": "b" }]);
-        let v = save_apps(&dir, fresh, &changed).unwrap();
+        let (v, _) = save_apps(&dir, fresh, &changed).unwrap();
         assert_eq!(v, apps_version(&dir));
         let text = std::fs::read_to_string(dir.join("apps.json")).unwrap();
         assert!(text.contains("Планер") && !text.contains("exists"));
