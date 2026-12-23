@@ -25,6 +25,45 @@ struct Latest {
 static LATEST: Mutex<Option<Latest>> = Mutex::new(None);
 static BUSY: Mutex<bool> = Mutex::new(false);
 
+/// Итог последней попытки проверки: таймер и кнопка в настройках пользуются одним запросом.
+struct Check {
+    running: bool,
+    /// Номер завершённой попытки: по нему окно отличает свежий ответ от старого.
+    attempt: u64,
+    ok: bool,
+    /// Время последней успешной проверки, unix ms.
+    at: Option<u64>,
+}
+static CHECK: Mutex<Check> = Mutex::new(Check { running: false, attempt: 0, ok: false, at: None });
+
+/// true — попытка наша, запускаем запрос; false — проверка уже идёт, её результата и ждём.
+fn begin() -> bool {
+    CHECK.lock().is_ok_and(|mut c| !std::mem::replace(&mut c.running, true))
+}
+
+fn finish(got: Option<Latest>) -> bool {
+    let ok = got.is_some();
+    if let (Some(l), Ok(mut g)) = (got, LATEST.lock()) {
+        *g = Some(l);
+    }
+    if let Ok(mut c) = CHECK.lock() {
+        c.running = false;
+        c.attempt += 1;
+        c.ok = ok;
+        if ok {
+            c.at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok().map(|d| d.as_millis() as u64);
+        }
+    }
+    ok
+}
+
+/// Кнопка «Проверить обновления». Повторное нажатие во время запроса второй запрос не запускает.
+pub fn check_now() {
+    if begin() {
+        std::thread::spawn(|| finish(fetch()));
+    }
+}
+
 /// Фоновая проверка + уборка файлов, оставшихся от прошлого обновления.
 pub fn start() {
     if let Ok(exe) = std::env::current_exe() {
@@ -36,11 +75,7 @@ pub fn start() {
     std::thread::spawn(|| {
         std::thread::sleep(Duration::from_secs(15));
         loop {
-            let got = fetch();
-            let ok = got.is_some();
-            if let (Some(l), Ok(mut g)) = (got, LATEST.lock()) {
-                *g = Some(l);
-            }
+            let ok = begin() && finish(fetch());
             // Сорвавшийся запрос (нет сети, GitHub или компьютер заняты) повторяем через 2 мин, а не через 6 ч.
             std::thread::sleep(Duration::from_secs(if ok { 6 * 3600 } else { 120 }));
         }
@@ -84,10 +119,16 @@ fn available() -> Option<Latest> {
 }
 
 pub fn status_json() -> Vec<u8> {
-    let v = match available() {
+    let mut v = match available() {
         Some(l) => json!({ "available": true, "version": l.version, "current": CURRENT }),
         None => json!({ "available": false, "current": CURRENT }),
     };
+    if let Ok(c) = CHECK.lock() {
+        v["checking"] = json!(c.running);
+        v["attempt"] = json!(c.attempt);
+        v["ok"] = json!(c.ok);
+        v["checkedAt"] = json!(c.at);
+    }
     serde_json::to_vec(&v).unwrap_or_default()
 }
 
@@ -212,6 +253,23 @@ mod tests {
         assert!(parse(&evil).is_none());
         let nohash = json!({"tag": "v9.9.9", "url": "https://github.com/xARSx/likdom-hub/releases/download/v9.9.9/likdom-hub.exe", "digest": ""});
         assert!(parse(&nohash).is_none());
+    }
+
+    #[test]
+    fn check_reports_fresh_attempts_only() {
+        let st = || serde_json::from_slice::<Value>(&status_json()).unwrap();
+        assert!(begin());
+        assert!(!begin(), "второй запрос параллельно не запускается");
+        assert_eq!(st()["checking"], true);
+        let l = Latest { version: "0.0.1".into(), url: String::new(), sha256: String::new(), sig_url: String::new() };
+        assert!(finish(Some(l)));
+        let a = st();
+        assert_eq!((&a["checking"], &a["ok"], &a["available"]), (&json!(false), &json!(true), &json!(false)), "старую версию не предлагаем");
+        assert!(begin() && !finish(None));
+        let b = st();
+        assert_eq!(b["ok"], false);
+        assert_eq!(b["attempt"].as_u64(), a["attempt"].as_u64().map(|n| n + 1));
+        assert_eq!(b["checkedAt"], a["checkedAt"], "ошибка не стирает время успешной проверки");
     }
 
     /// Живая замена в пустой папке: настоящая загрузка с GitHub, сверка хэша, обмен файлов.

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
-use tao::platform::windows::IconExtWindows;
+use tao::platform::windows::{IconExtWindows, WindowExtWindows};
 use tao::window::{Icon, Theme, WindowBuilder};
 use wry::http::{header::CONTENT_TYPE, Request, Response};
 use wry::{WebContext, WebViewBuilder};
@@ -54,11 +54,14 @@ enum Cmd {
     KillPid { pid: u32 },
     /// Убрать со стола ярлыки, которые Пульт уже скопировал к себе (список хранит Rust, пути из IPC не принимаются).
     TidyDesktop { remove: bool },
+    /// «Проверить обновления»: только спросить GitHub, ничего не скачивать и не ставить.
+    CheckUpdate,
     /// «Обновить»: скачать новую версию с GitHub и перезапуститься.
     Update,
 }
 
 mod desktop;
+mod guard;
 mod procs;
 mod stats;
 mod sysinfo;
@@ -298,6 +301,10 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
         Cmd::Kill { path } => start_kill(base, &path, proxy),
         Cmd::KillPid { pid } => start_kill_pid(pid, proxy),
         Cmd::TidyDesktop { remove } => desktop::tidy(remove).map_err(|e| format!("Не удалось убрать ярлыки со стола: {e}")),
+        Cmd::CheckUpdate => {
+            update::check_now();
+            Ok(())
+        }
         Cmd::Update => update::install(proxy),
     };
     result.err()
@@ -313,6 +320,7 @@ fn main() -> wry::Result<()> {
     stats::start(base.clone());
     update::start();
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    guard::protect();
     let proxy = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
@@ -324,6 +332,7 @@ fn main() -> wry::Result<()> {
         .with_window_icon(Icon::from_resource(1, None).ok())
         .build(&event_loop)
         .expect("не удалось создать окно");
+    guard::forward_to(window.hwnd());
 
     // Профиль WebView2 держим в %LOCALAPPDATA%\LikdomHub, а не рядом с .exe.
     let data_dir = std::env::var_os("LOCALAPPDATA")
@@ -351,6 +360,10 @@ fn main() -> wry::Result<()> {
         // window.open и target=_blank: WebView2 по умолчанию открыл бы отдельное окно мимо navigation_handler.
         .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)
         .with_ipc_handler(move |request: Request<String>| {
+            // Команды принимаем только от страницы самого Пульта.
+            if !request.uri().to_string().starts_with(ORIGIN) {
+                return;
+            }
             if let Some(err) = handle_ipc(&ipc_base, request.body(), &ipc_proxy) {
                 let js = format!("window.toast({})", serde_json::to_string(&err).unwrap_or_default());
                 let _ = proxy.send_event(UserEvent::Js(js));

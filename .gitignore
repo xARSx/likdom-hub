@@ -7,3 +7,5 @@ icons/
 *.tmp
 .DS_Store
 shortcuts/
+.env
+.env.*

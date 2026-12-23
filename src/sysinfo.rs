@@ -387,6 +387,8 @@ pub fn run_ps(script: &str, timeout: Duration) -> Option<Value> {
     serde_json::from_str(text.trim().trim_start_matches('\u{feff}')).ok()
 }
 
+/// На занятом на 100 % процессоре скрипт идёт больше 90 с; окно в это время работает.
+const SPECS_TIMEOUT: Duration = Duration::from_secs(240);
 const SPECS_PS: &str = include_str!("specs.ps1");
 const INSTALLED_PS: &str = include_str!("installed.ps1");
 const MINERS_PS: &str = include_str!("miners.ps1");
@@ -398,7 +400,7 @@ pub fn start() {
                 g.pdh = pdh_open();
             }
         }
-        let v = run_ps(SPECS_PS, Duration::from_secs(90)).unwrap_or_else(|| json!({ "error": true }));
+        let v = run_ps(SPECS_PS, SPECS_TIMEOUT).unwrap_or_else(|| json!({ "error": true }));
         if let Ok(mut s) = SPECS.lock() {
             *s = Some(v);
         }
@@ -536,7 +538,7 @@ $w=$env:SystemRoot
 
     #[test]
     fn specs_script_returns_hardware() {
-        let v = run_ps(SPECS_PS, Duration::from_secs(90)).expect("specs");
+        let v = run_ps(SPECS_PS, SPECS_TIMEOUT).expect("specs");
         assert!(v["cpu"][0]["name"].as_str().map_or(false, |s| !s.is_empty()), "{v}");
         if let Ok(p) = std::env::var("LIKDOM_DUMP") {
             std::fs::write(format!("{p}\\specs.json"), v.to_string()).unwrap();
