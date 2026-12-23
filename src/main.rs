@@ -54,6 +54,8 @@ enum Cmd {
     KillPid { pid: u32 },
     /// Убрать со стола ярлыки, которые Пульт уже скопировал к себе (список хранит Rust, пути из IPC не принимаются).
     TidyDesktop { remove: bool },
+    /// Новые ярлыки со стола разобраны: больше их не предлагать (какие именно — помнит Rust).
+    DesktopSeen,
     /// «Проверить обновления»: только спросить GitHub, ничего не скачивать и не ставить.
     CheckUpdate,
     /// «Обновить»: скачать новую версию с GitHub и перезапуститься.
@@ -62,6 +64,7 @@ enum Cmd {
 
 mod desktop;
 mod guard;
+mod icon;
 mod procs;
 mod stats;
 mod sysinfo;
@@ -173,6 +176,21 @@ fn apps_version(base: &Path) -> String {
     format!("{t}-{}", m.len())
 }
 
+/// «C%3A%5C…» → «C:\…» (адрес собирает encodeURIComponent).
+fn percent_decode(s: &str) -> Option<String> {
+    let mut out = Vec::with_capacity(s.len());
+    let mut it = s.bytes();
+    while let Some(b) = it.next() {
+        out.push(if b == b'%' {
+            let d = |c: Option<u8>| (c? as char).to_digit(16);
+            (d(it.next())? * 16 + d(it.next())?) as u8
+        } else {
+            b
+        });
+    }
+    String::from_utf8(out).ok()
+}
+
 /// Имя иконки: только [A-Za-z0-9._-], расширение .png, без "..".
 fn safe_icon_name(name: &str) -> bool {
     !name.is_empty()
@@ -192,6 +210,17 @@ fn read_icon(base: &Path, name: &str) -> Option<Vec<u8>> {
         return None;
     }
     std::fs::read(file).ok()
+}
+
+fn reply(base: &Path, path: &str) -> Response<Cow<'static, [u8]>> {
+    let (status, mime, body) = route(base, path);
+    Response::builder()
+        .status(status)
+        .header(CONTENT_TYPE, mime)
+        .header("Cache-Control", "no-store")
+        .header("X-Content-Type-Options", "nosniff")
+        .body(Cow::Owned(body))
+        .unwrap_or_else(|_| Response::new(Cow::Borrowed(&[][..])))
 }
 
 /// Отдаём интерфейсу страницу, данные и иконки по адресу http://likdom.localhost/...
@@ -216,6 +245,12 @@ fn route(base: &Path, path: &str) -> (u16, &'static str, Vec<u8>) {
             }
             (200, "application/json; charset=utf-8", serde_json::to_vec(&v).unwrap_or_default())
         }
+        "/desktop-new.json" => (200, "application/json; charset=utf-8", serde_json::to_vec(&desktop::new_links(base, &desktop::dirs())).unwrap_or_default()),
+        // Иконку берём только у программ из списка.
+        p if p.starts_with("/appicon/") => match percent_decode(&p["/appicon/".len()..]).filter(|p| app_entry(base, p).is_ok()).and_then(|p| icon::for_path(&p)) {
+            Some(bytes) => (200, "image/bmp", bytes),
+            None => (404, "text/plain", Vec::new()),
+        },
         p if p.starts_with("/icons/") => match read_icon(base, &p["/icons/".len()..]) {
             Some(bytes) => (200, "image/png", bytes),
             None => (404, "text/plain", Vec::new()),
@@ -300,6 +335,7 @@ fn handle_ipc(base: &Path, body: &str, proxy: &EventLoopProxy<UserEvent>) -> Opt
             .map_err(|e| format!("Не удалось открыть папку: {e}")),
         Cmd::Kill { path } => start_kill(base, &path, proxy),
         Cmd::KillPid { pid } => start_kill_pid(pid, proxy),
+        Cmd::DesktopSeen => desktop::mark_seen(base).map_err(|e| format!("Не удалось запомнить ярлыки стола: {e}")),
         Cmd::TidyDesktop { remove } => desktop::tidy(remove).map_err(|e| format!("Не удалось убрать ярлыки со стола: {e}")),
         Cmd::CheckUpdate => {
             update::check_now();
@@ -345,15 +381,15 @@ fn main() -> wry::Result<()> {
     let ipc_proxy = proxy.clone();
     let webview = WebViewBuilder::new_with_web_context(&mut web_context)
         .with_background_color((9, 11, 16, 255))
-        .with_custom_protocol("likdom".into(), move |_id, request: Request<Vec<u8>>| {
-            let (status, mime, body) = route(&proto_base, request.uri().path());
-            Response::builder()
-                .status(status)
-                .header(CONTENT_TYPE, mime)
-                .header("Cache-Control", "no-store")
-                .header("X-Content-Type-Options", "nosniff")
-                .body(Cow::Owned(body))
-                .unwrap_or_else(|_| Response::new(Cow::Borrowed(&[][..])))
+        .with_asynchronous_custom_protocol("likdom".into(), move |_id, request: Request<Vec<u8>>, responder| {
+            let path = request.uri().path().to_string();
+            // Иконки, состояние программ и показатели компьютера Windows иногда отдаёт секундами: ждём вне потока окна, иначе Пульт замирает и не закрывается.
+            if path.starts_with("/appicon/") || matches!(path.as_str(), "/status.json" | "/system-live.json") {
+                let base = proto_base.clone();
+                std::thread::spawn(move || responder.respond(reply(&base, &path)));
+            } else {
+                responder.respond(reply(&proto_base, &path));
+            }
         })
         // Внутри окна можно открыть только сам Пульт — внешние страницы не получат доступ к IPC.
         .with_navigation_handler(|url: String| url.starts_with(ORIGIN))
@@ -389,6 +425,12 @@ fn main() -> wry::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn icon_address_is_decoded() {
+        assert_eq!(percent_decode("C%3A%5C%D0%90%20b.lnk").as_deref(), Some("C:\\А b.lnk"));
+        assert!(percent_decode("%4").is_none() && percent_decode("%zz").is_none() && percent_decode("%FF").is_none());
+    }
 
     #[test]
     fn launch_and_open_accept_only_listed_paths() {

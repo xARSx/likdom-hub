@@ -9,3 +9,4 @@ icons/
 shortcuts/
 .env
 .env.*
+desktop-seen.json

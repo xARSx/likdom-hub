@@ -16,7 +16,8 @@ Get-AppxPackage | ? { -not $_.IsFramework -and $_.SignatureKind -ne 'System' -an
  $key=$dn.ToLower()
  if(-not $r.ContainsKey($key)){ $r[$key]=[ordered]@{name=$dn; publisher=($_.Publisher -replace '^CN=([^,]+).*','$1'); version=[string]$_.Version; location=[string]$_.InstallLocation; exe=$null; src='store'} } }
 # Ярлыки меню «Пуск» (общие и пользователя): программы без записи в реестре, переносные, веб-приложения Chrome/Edge.
-$have=@{}; foreach($v in $r.Values){ if($v.exe){ $have[$v.exe.ToLower()]=1 } }
+# $have: цель → ключ программы; lnk — её ярлык на рабочем столе.
+$have=@{}; foreach($k in @($r.Keys)){ if($r[$k].exe){ $have[$r[$k].exe.ToLower()]=$k } }
 $sh=New-Object -ComObject WScript.Shell
 $sm="$env:ProgramData\Microsoft\Windows\Start Menu\Programs","$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
 $skip='\\(Startup|Administrative Tools|Accessibility|Accessories|System Tools|Windows Kits|Windows PowerShell|Visual Studio Tools|Maintenance)\\'
@@ -27,8 +28,8 @@ Get-ChildItem -LiteralPath $sm -Recurse -Filter *.lnk | ? { $_.FullName -notmatc
  if(-not $web -and ($have.ContainsKey($t.ToLower()) -or $t -like "$env:windir\*" -or $t -match 'likdom-hub\.exe$')){ return }
  $n=$_.BaseName.Trim(); $key=$n.ToLower()
  if($n -match 'uninstall|удалить|удаление|readme|help|справка|website|сайт'){ return }
- if($r.ContainsKey($key)){ if(-not $r[$key].exe){ $r[$key].exe=$_.FullName }; return }
- if(-not $web){ $have[$t.ToLower()]=1 }
+ if($r.ContainsKey($key)){ if(-not $r[$key].exe){ $r[$key].exe=$_.FullName }; if(-not $web){ $have[$t.ToLower()]=$key }; return }
+ if(-not $web){ $have[$t.ToLower()]=$key }
  $r[$key]=[ordered]@{name=$n; publisher=''; version=''; location=[IO.Path]::GetDirectoryName($t); exe=$_.FullName; src=$(if($_.FullName -like "$env:APPDATA*"){'user'}else{'machine'})} }
 # Ярлыки рабочего стола (свой и общий): программы без установщика — просто папка с .exe или скриптом.
 # Ярлык на python/node/cmd… узнаём по цели вместе с аргументами: цель у таких программ общая.
@@ -39,10 +40,11 @@ $dt | ? { $_ -and (Test-Path -LiteralPath $_) } | % { Get-ChildItem -LiteralPath
  $own=$a -and ($t -match '\\(pythonw?|pyw?|node|javaw?|cmd|powershell|pwsh|wscript|cscript|mshta)\.exe$')
  if(-not $web -and ($t -notmatch '\.(exe|bat|cmd|pyw?|jar)$' -or $t -match 'unins|uninstall|setup|installer|helper|crashpad|likdom-hub\.exe$' -or -not (Test-Path -LiteralPath $t))){ return }
  $id=$(if($own){ "$t|$a" }else{ $t }).ToLower()
- if(-not $web -and ($have.ContainsKey($id) -or (-not $own -and $t -like "$env:windir\*"))){ return }
+ if(-not $web -and $have.ContainsKey($id)){ $r[$have[$id]].lnk=$_.FullName; return }
+ if(-not $web -and -not $own -and $t -like "$env:windir\*"){ return }
  $n=$_.BaseName.Trim(); $key=$n.ToLower()
  if($n -match 'uninstall|удалить|удаление|readme|help|справка|website|сайт'){ return }
- if($r.ContainsKey($key)){ if(-not $r[$key].exe){ $r[$key].exe=$_.FullName; $r[$key].desk=$true }; return }
- if(-not $web){ $have[$id]=1 }
- $r[$key]=[ordered]@{name=$n; publisher=''; version=''; location=[IO.Path]::GetDirectoryName($t); exe=$_.FullName; src=$(if($_.FullName -like "$env:PUBLIC\*"){'machine'}else{'user'}); desk=$true} }
+ if($r.ContainsKey($key)){ if(-not $r[$key].exe){ $r[$key].exe=$_.FullName; $r[$key].desk=$true }; $r[$key].lnk=$_.FullName; return }
+ if(-not $web){ $have[$id]=$key }
+ $r[$key]=[ordered]@{name=$n; publisher=''; version=''; location=[IO.Path]::GetDirectoryName($t); exe=$_.FullName; src=$(if($_.FullName -like "$env:PUBLIC\*"){'machine'}else{'user'}); desk=$true; lnk=$_.FullName} }
 @($r.Values | Sort-Object { $_.name }) | ConvertTo-Json -Depth 3 -Compress

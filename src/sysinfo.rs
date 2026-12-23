@@ -438,7 +438,8 @@ fn cached(cell: &'static Mutex<Scan>, script: &'static str, max_age: Duration, r
         Err(p) => p.into_inner(),
     };
     let stale = refresh || g.at.map_or(true, |t| t.elapsed() > max_age);
-    if stale && !g.busy {
+    let started = stale && !g.busy;
+    if started {
         g.busy = true;
         std::thread::spawn(move || {
             let v = run_ps(script, Duration::from_secs(120));
@@ -451,7 +452,7 @@ fn cached(cell: &'static Mutex<Scan>, script: &'static str, max_age: Duration, r
             }
         });
     }
-    json!({ "ready": g.data.is_some(), "busy": g.busy, "data": g.data.clone() })
+    json!({ "ready": g.data.is_some(), "busy": g.busy, "started": started, "data": g.data.clone() })
 }
 
 pub fn installed_json(refresh: bool) -> Value {

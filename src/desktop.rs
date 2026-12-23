@@ -12,6 +12,33 @@ extern "system" {
 /// (ярлык на столе, копия в Пульте) — только их можно убрать командой tidy_desktop.
 static COPIED: Mutex<Vec<(PathBuf, PathBuf)>> = Mutex::new(Vec::new());
 
+/// Ярлыки, о которых окно узнало последним запросом new_links: их и запоминает mark_seen.
+static LISTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+const SEEN: &str = "desktop-seen.json";
+
+/// Ярлыки стола, которых Пульт ещё не видел. Удалённая из Пульта карточка поэтому сама не возвращается.
+pub fn new_links(base: &Path, desks: &[PathBuf]) -> Vec<String> {
+    let mut all: Vec<String> = desks
+        .iter()
+        .filter_map(|d| std::fs::read_dir(d).ok())
+        .flat_map(|r| r.flatten().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk")))
+        .map(|p| p.to_string_lossy().to_lowercase())
+        .collect();
+    all.sort();
+    let seen: Vec<String> = std::fs::read(base.join(SEEN)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let new = all.iter().filter(|p| !seen.contains(p)).cloned().collect();
+    if let Ok(mut g) = LISTED.lock() {
+        *g = all;
+    }
+    new
+}
+
+pub fn mark_seen(base: &Path) -> Result<(), String> {
+    let all = LISTED.lock().map(|g| g.clone()).unwrap_or_default();
+    std::fs::write(base.join(SEEN), serde_json::to_vec(&all).unwrap_or_default()).map_err(|e| e.to_string())
+}
+
 /// Рабочий стол пользователя и общий (с учётом переноса в OneDrive).
 pub fn dirs() -> Vec<PathBuf> {
     // CSIDL_DESKTOPDIRECTORY и CSIDL_COMMON_DESKTOPDIRECTORY
@@ -129,6 +156,23 @@ mod tests {
         assert!(remove_copied(copied.clone()).is_err() && lnk.exists(), "копия испорчена — ярлык остаётся");
         std::fs::write(&to, b"new").unwrap();
         assert!(remove_copied(copied).is_ok() && !lnk.exists() && to.exists());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn new_shortcut_is_reported_once() {
+        let root = std::env::temp_dir().join(format!("likdom-seen-{}", std::process::id()));
+        let desk = root.join("Стол");
+        std::fs::create_dir_all(&desk).unwrap();
+        let desks = [desk.clone(), root.join("нет папки")];
+        std::fs::write(desk.join("А.lnk"), b"1").unwrap();
+        std::fs::write(desk.join("заметка.txt"), b"1").unwrap();
+        assert_eq!(new_links(&root, &desks).len(), 1);
+        assert_eq!(new_links(&root, &desks).len(), 1, "пока не разобран — остаётся новым");
+        mark_seen(&root).unwrap();
+        assert!(new_links(&root, &desks).is_empty());
+        std::fs::write(desk.join("Б.LNK"), b"1").unwrap();
+        assert!(matches!(&new_links(&root, &desks)[..], [p] if p.ends_with("б.lnk")));
         std::fs::remove_dir_all(&root).unwrap();
     }
 
