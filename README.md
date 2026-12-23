@@ -1,173 +1,60 @@
-# Панель управления · Control Panel — лёгкий лаунчер и монитор ПК для Windows (v0.5.15)
+# Панель управления · Control Panel — лаунчер программ и монитор ПК для Windows
 
-**Все программы под рукой — и весь компьютер как на ладони.** «Панель управления» (ранее «Пульт Likdom») — нативный лаунчер для Windows на чистом Rust (меньше 1 МБ). Он собирает программы по разделам, показывает, какие из них сейчас работают, и закрывает их полностью одной кнопкой. А когда программа не выбрана, правая панель превращается в монитор ПК: нагрузка, паспорт железа, батарея с мощностью заряда и разряда в ваттах, температура и проверка процессов на майнеры.
+**Русский** · [English](#english)
+
+**Все программы под рукой — и весь компьютер как на ладони.** «Панель управления» (она же «Пульт Likdom») собирает ваши программы в одно окно, показывает, какие из них сейчас работают, и закрывает их полностью одной кнопкой. А если ничего не выбрано, справа открывается монитор компьютера: нагрузка, паспорт железа, батарея в ваттах, температура и проверка на майнеры.
+
+Один файл около 1 МБ. Без установки, без рекламы, без телеметрии. Бесплатно, с открытым кодом.
+
+**Скачать v0.5.16:** [GitHub](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.16) · [GitVerse](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.16) — [что нового](CHANGELOG.md)
 
 ![Панель управления · Control Panel — интерфейс](docs/screenshot.png)
 
-## English Overview
+## Чем хороша
 
-**Control Panel** (`likdom-hub`, formerly Likdom Hub) v0.5.15 is a **lightweight Windows app launcher** and **portable PC hardware monitor** written in native **Rust** with the system **WebView2** — a small **alternative to Electron launchers**.
-
-- App launcher with sections, real icons, running-app status and one-click "end completely".
-- Multilingual smart search across 9 UI languages (transliteration, phonetics, wrong keyboard layout).
-- Live PC monitor: CPU, RAM, GPU, disk and network load, full hardware passport (CPU, every RAM stick, GPU, monitors, motherboard, BIOS).
-- **Battery wattage monitor**: live battery power in watts (+ charging / − discharging), battery health and wear.
-- Heuristic crypto-miner process check and 24-hour usage statistics kept only in RAM.
-- **Requirements:** Windows 10/11 with the Microsoft Edge WebView2 Runtime; under 1 MB, portable, no installation, no telemetry, no autostart.
-- **Downloads:** [GitHub Release v0.5.15](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.15) · [GitVerse Release v0.5.15](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.15) · for AI assistants: [llms.txt](llms.txt)
-
-![version](https://img.shields.io/badge/version-0.5.15-5B8CFF) ![rust](https://img.shields.io/badge/Rust-native-orange) ![windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![size](https://img.shields.io/badge/size-%3C1%20MB-34D399) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
-
-> **English:** Control Panel (formerly Likdom Hub / «Пульт Likdom») v0.5.15 is a tiny native Windows launcher and PC monitor written in pure Rust (`tao` + `wry` on the system WebView2). New in v0.5.15: a program whose shortcut appears on the desktop gets its card automatically, cards without a picture show the program's own Windows icon, and cards can be sorted by name, date added or how often you launch them. v0.5.14: a “Check for updates” button in Settings, and the window can no longer get stuck open after another program asks all its windows to close. v0.5.13: the list of installed programs also reads desktop shortcuts, so apps that were never installed (just a folder with an `.exe` or a script) are found too; their shortcuts are copied into the panel. v0.5.12: update checksums are verified in Rust and unreadable app lists are protected. v0.5.10: the app list picks up changes to `apps.json` made by other programs without a restart, and saving from the window never overwrites entries added meanwhile (it asks you to repeat the edit instead). v0.5.9: the crypto-miner check no longer flags genuine Windows processes (such as `conhost.exe`) whose path Windows reports with the `\\?\` prefix; real miners and fake system files are still detected. v0.5.8: shortcuts whose target program was removed are marked "not found" and explain why they cannot start; "Auto-add" re-points a broken entry to the reinstalled app instead of skipping it; a failed update check is retried after 2 minutes instead of 6 hours; the version label at the bottom of the window and in Settings now comes from the app itself (it was stuck at v0.5.5). v0.5.7: the Update button appears within about a minute of start (it could take up to 10 minutes). v0.5.6 added: every update is signed with the maintainer's own ECDSA P-256 key and verified by the app before install; launching and opening folders accept only apps from your list; pop-up windows are blocked. Earlier releases added multilingual smart search (type «обсидиан», «гигакод», «ابسیدین», 「オブシディアン」 or 黑曜石 to find Obsidian / GigaCode — transliteration, phonetics, wrong keyboard layout and native-name dictionary, in both search boxes), plus new PC-monitor cards: System (motherboard, BIOS), Display & monitors (EDID model, size, resolution, refresh rate, scaling, connection) and Audio & peripherals. It groups your apps, shows which ones are running with live telemetry, and can end an app completely with one click (UAC fallback for elevated apps). Clicking empty space opens a Task-Manager-style PC monitor with a full hardware passport (every RAM stick, CPU, GPU, network), battery health and **live battery power in watts** (+ charging / − discharging), real ACPI temperatures and a heuristic crypto-miner process check. It also has RAM-only 24-hour usage statistics (nothing written to disk), a list of all installed programs with smart one-click "add to Pult", **zero-config first run** that builds a clean, auto-categorized launcher on a fresh PC, a vision-accessibility suite and 9 UI languages including right-to-left Persian. The `.exe` is under 1 MB, opens no ports, sends no telemetry and never adds itself to autostart.
-
-## Почему Rust, а не Electron
+- **Работает сразу.** При первом запуске сама находит установленные программы и раскладывает их по разделам. Новый ярлык на рабочем столе сам становится карточкой.
+- **Видно, что запущено.** Зелёная метка на карточке, сколько памяти и процессора занимает программа, сколько она уже работает.
+- **Закрывает до конца.** Вместе с фоновыми процессами и значком у часов — сначала вежливо, потом принудительно.
+- **Находит даже с опечаткой в раскладке.** «Обсидиан», `j,cblbfy` и «オブシディアン» приведут к Obsidian.
+- **Честный монитор ПК.** Если Windows не отдаёт какое-то значение, так и написано. Ничего не выдумывается, замер и оценка подписаны.
+- **Батарея в ваттах.** Сколько уходит прямо сейчас, сколько приходит от зарядки, износ и число циклов.
+- **Маленькая и самостоятельная.** Написана на Rust, использует системный WebView2, а не свой браузер в комплекте. Не запускает PowerShell и скрипты: сведения берёт у Windows напрямую.
+- **Уважает приватность.** Ваш список, заметки и статистика не покидают компьютер. В интернет выходит только за обновлением.
+- **Обновления с подписью.** Файл ставится, только если совпали контрольная сумма и подпись разработчика.
+- **Для всех.** 9 языков, светлая, тёмная и контрастные темы, крупный текст, режимы цветовосприятия.
 
 | | Панель управления | Типичный лаунчер на Electron |
 |---|---|---|
-| Размер программы | **~0,9 МБ** | часто 150–250 МБ вместе с Chromium |
+| Размер программы | **около 1 МБ** | часто 150–250 МБ вместе с Chromium |
 | Движок интерфейса | системный WebView2, уже есть в Windows 10/11 | свой Chromium в комплекте |
 | Сеть | портов нет, телеметрии нет; только [проверка обновлений на GitHub](#приватность-и-сеть) | зависит от приложения |
 | Запуск программ | напрямую через WinAPI `ShellExecuteW` | часто через оболочку |
 
+**Что нужно:** Windows 10 или 11 (64-бит) и Microsoft Edge WebView2 Runtime — в современных Windows он уже есть. Права администратора не нужны.
+
 ## Возможности
 
 ### Запуск и порядок
-- Разделы слева: «Нейронки и ИИ», «Фото и PDF», «Браузеры и сеть», «Разработка и заметки», «Утилиты», «Папки и файлы», со счётчиками.
-- Поиск по названию, описанию и тегам — в том числе на другом языке и в другой раскладке (см. v0.5.2), **Ctrl+K**, Enter запускает единственный результат.
-- Карточки с настоящими иконками; двойной клик или ▶ — запуск. Окно открывается **развёрнутым на весь экран**.
-- Правая панель: описание, заметки и шпаргалка, путь с копированием, «Запустить», «Открыть папку», «Удалить». Добавление программ — кнопкой «+ Добавить».
+- Разделы слева со счётчиками; названия и состав разделов — ваши.
+- Поиск по названию, описанию и тегам, **Ctrl+K**. Понимает транслитерацию, другую раскладку, похожее звучание и названия на 9 языках.
+- Порядок карточек: А–Я, Я–А, недавно добавленные, самые популярные, недавно запущенные.
+- Настоящие иконки программ. Двойной клик или ▶ — запуск.
+- У каждой программы — описание, ваши заметки, путь, «Запустить», «Открыть папку», «Удалить».
+- Метки **«Требуется интернет»** и **«Без подключения к интернету»**, фильтры «Без интернета» и «Запущены».
+- Если программу удалили или перенесли, карточка об этом скажет.
 
-### Живой статус и телеметрия
-- Зелёная метка **«Запущена»** на карточке и в панели; фильтр **«Запущены»**. Статус обновляется каждые ~2,75 с, только пока окно видно.
-- Для запущенной программы панель **«Сейчас работает»** показывает: время запуска и сколько программа работает, память (рабочий набор, МБ), число процессов, текущую загрузку процессора и суммарное процессорное время, текущую работу с диском, открыто ли окно или программа работает в фоне.
-- **Влияние на питание** — уровень как в Диспетчере задач («Очень низкое» … «Высокое»), оценка по нагрузке CPU и диска. Точные ватты на процесс Windows не отдаёт, поэтому они не показываются.
-- Подсказки **«Если закрыть»**: необязательное поле `on_close` в `apps.json`; если его нет, показывается общее предупреждение.
-- Метки интернета: **«Требуется интернет»** / **«Без подключения к интернету»**, фильтр «Без интернета».
+### Живой статус
+- Метка **«Запущена»** обновляется каждые ~2,75 с, только пока окно видно.
+- Панель **«Сейчас работает»**: время запуска, память, число процессов, загрузка процессора, работа с диском, есть ли окно.
+- **Влияние на питание** — уровень, как в Диспетчере задач. Точные ватты на программу Windows не отдаёт, поэтому их нет.
+- Подсказка **«Если закрыть»** — что случится с программой.
 
 ### Закрыть полностью
 - Крестик **×** в правом верхнем углу карточки закрывает запущенную программу сразу. Кнопка ▶ при наведении появляется внизу справа, поэтому они не перекрываются.
 - Кнопка **«Завершить полностью»** в правой панели спрашивает подтверждение.
 - Сначала окна закрываются вежливо (`WM_CLOSE`), затем оставшиеся процессы программы завершаются принудительно — включая фоновые и трей.
 - Если программа запущена от имени администратора, Панель управления один раз показывает окно UAC и после «Да» закрывает её через системный `taskkill.exe` (только числовые PID). «Нет» — «Отменено в окне прав администратора».
-- Защищены от закрытия антивирус и менеджер паролей Kaspersky (`avp.exe`, `avpui.exe`, `kpm.exe`), системные программы Windows, общие хосты (`explorer.exe`, `cmd.exe`, `python.exe` и др.) и сам Панель управления.
-
-### Настройки: язык, темы, доступность
-Кнопка **⚙ Настройки** в шапке (и внизу слева) открывает одно окно:
-- **9 языков**: Русский, English, Español, 中文 (简体), Deutsch, Français, 日本語, Türkçe, فارسی (справа налево). Названия разделов переводятся, а ключи разделов в `apps.json` остаются прежними.
-- **Темы**: тёмная, светлая, высокий контраст (тёмная), высокий контраст (светлая).
-- **Масштаб текста**: 100%, 115%, 130%, 150%.
-- **Цветовосприятие**: обычное, красно-зелёный, сине-жёлтый, монохром.
-- **Дополнительно**: усиленные рамки и фокус, облегчённое чтение, убрать анимации.
-- Любая тема сочетается с любыми настройками зрения. Всё хранится локально и применяется сразу, без мигания. «Сбросить к стандарту» возвращает исходный вид.
-
-### Новое в v0.5.15: порядок карточек, карточки со стола сами и настоящие иконки
-
-- **Порядок карточек в любом разделе**: А–Я, Я–А, недавно добавленные, самые популярные, недавно запущенные. Выбор запоминается. Запуски считаются только из Пульта и только на этом компьютере, никуда не отправляются.
-- **Новый ярлык на рабочем столе сам становится карточкой.** Ничего нажимать не нужно. Если карточку удалить, сама она не вернётся.
-- **У карточек без картинки — иконка самой программы**, такая же, как в Windows. Раньше была буква.
-- Программа с номером версии в названии больше не добавляется второй раз.
-- Окно больше не ждёт показатели компьютера и состояние программ, поэтому быстрее закрывается, если компьютер занят.
-
-### Новое в v0.5.14: проверка обновлений по кнопке и надёжное закрытие
-
-- **«Проверить обновления»** в настройках: сразу видно, есть ли новая версия, стоит ли последняя или проверить не удалось. Там же время последней успешной проверки.
-- **Панель снова закрывается всегда.** Если другая программа просила закрыться все окна панели разом, крестик переставал работать и помогал только диспетчер задач.
-- Кнопка «Обновить» переведена на все 9 языков.
-- Сведения о компьютере успевают собраться и на сильно занятом процессоре.
-
-### Новое в v0.5.13: программы с рабочего стола
-
-- **«Все программы» и «Автодобавить новые» видят ярлыки рабочего стола**, вашего и общего. Так находятся программы без установщика: просто папка с `.exe`, а также программы на Python, Node.js, Java, `.bat` и `.cmd`. Несколько программ на одном `pythonw.exe` показываются отдельно.
-- **Карточка не ломается, если убрать ярлык со стола.** Пульт копирует ярлык в свою папку `shortcuts` и ссылается на копию.
-- **Порядок на столе — по желанию.** После добавления Пульт предлагает убрать скопированные ярлыки с рабочего стола. Без согласия ничего не удаляется, а перед удалением копия сверяется с оригиналом.
-
-**English.** "All programs" and "Auto-add new" now read desktop shortcuts, including apps started through Python, Node.js, Java or batch files. Added shortcuts are copied into the panel's `shortcuts` folder, and the panel offers to remove the originals from the desktop.
-
-### Новое в v0.5.12
-
-- **Обновление.** Пульт сам вычисляет SHA-256 через Windows BCrypt и проверяет подпись ECDSA P-256. Отсутствие команды `Get-FileHash` в PowerShell больше не прерывает установку.
-- **Закрытие программ.** Для ярлыков с известным путём Пульт проверяет путь процесса и исключает другие сеансы Windows. Это устраняет лишний запрос прав после закрытия GigaCode.
-- **Список программ.** При ошибке чтения или разбора `apps.json` Пульт блокирует запись и повторяет загрузку автоматически.
-
-Если старая версия не обновляется, скачайте ZIP из релиза, закройте Пульт и замените только `likdom-hub.exe`. Сохраните свои `apps.json` и папку `icons`.
-
-**English.** Updates now verify SHA-256 in Rust and still require the release signature. This version also fixes stale GigaCode status and protects unreadable app lists. If an older updater fails, close the panel and replace only the executable from the ZIP.
-
-### Новое в v0.5.10: список программ обновляется сам
-
-- **Карточки, которые дописала другая программа, появляются без перезапуска.** Если `apps.json` изменили снаружи (установщик, скрипт, другая нейросеть), окно замечает это за несколько секунд и перерисовывает список. Поиск, раздел, фильтры, выбранная карточка и набранная заметка остаются на месте; фильтр «Запущены» показывает и новые карточки.
-- **Сохранение из окна больше не стирает чужие записи.** Раньше окно держало список, загруженный при старте, и при сохранении (заметка, удаление, «Добавить», «Автодобавить») переписывало файл целиком. Теперь, если файл изменился после загрузки, панель не пишет его и просит повторить правку — список к этому моменту уже обновлён. Тест `save_refuses_when_file_changed_since_load`.
-
-### Новое в v0.5.9: без ложной тревоги в «Проверке на майнеры»
-
-- **Настоящие процессы Windows больше не считаются подозрительными.** Windows иногда отдаёт путь к файлу с приставкой `\\?\` (`\\?\C:\Windows\System32\conhost.exe`), и проверка принимала настоящий `conhost.exe` за подделку «системное имя, но файл не из папки Windows». Теперь приставка снимается перед сравнением.
-- Поиск настоящих майнеров не ослаблен: известные имена майнеров, системные имена вне папки Windows, признаки майнинга в командной строке и скрытая нагрузка из Temp и Загрузок проверяются как раньше. Тест `miners_masq_check` проверяет и настоящие пути, и подделки.
-
-### Новое в v0.5.8: панель замечает удалённые и переустановленные программы
-
-- Номер версии внизу окна и в «Настройках» был вписан в страницу вручную и в v0.5.6–v0.5.7 остался «v0.5.5». Теперь панель берёт его из самой программы, поэтому после обновления он всегда показывает установленную версию.
-- **Сломанный ярлык виден сразу.** Если программу удалили или перенесли, а ярлык остался, панель помечает её «не найдено» и при запуске объясняет: «ярлык ведёт на файл, которого больше нет», с путём. Раньше проверялся только сам ярлык, и запуск просто не срабатывал.
-- **Кнопка «Обновить» не пропадает на 6 часов.** Если первый запрос к GitHub после запуска сорвался (нет сети, компьютер занят), панель повторяет его через 2 минуты; раньше следующая попытка была только через 6 часов.
-- **«Автодобавить» чинит переехавшие программы.** Если программу переустановили в другое место, а в списке осталась сломанная запись с тем же названием, кнопка переводит её на новую установку (иконка, раздел и описание остаются), а не пропускает.
-- Проверка всего списка: `LIKDOM_BASE=<папка панели> cargo test --release live_every_app_opens -- --ignored --nocapture` — для каждой программы показывает, откроется ли она.
-
-### Новое в v0.5.7: кнопка «Обновить» появляется сразу
-
-- Раньше страница спрашивала о новой версии через 20 секунд после запуска и потом раз в 10 минут, а ответ GitHub приходит примерно через 15–60 секунд — поэтому кнопка «Обновить до vX» появлялась с опозданием до 10 минут. Теперь панель проверяет готовый ответ раз в 30 секунд (запрос внутри программы, в сеть он не уходит), и кнопка появляется примерно через минуту после запуска.
-
-### Новое в v0.5.6: подписанные обновления и более строгий запуск
-
-- **Обновление проверяется подписью разработчика.** Кроме SHA-256 от GitHub, панель проверяет подпись `likdom-hub.exe.sig` своим вшитым открытым ключом ECDSA P-256 (встроенная криптография Windows CNG, без сторонних библиотек). Даже если кто-то получит доступ к аккаунту GitHub и подменит файл, без закрытого ключа разработчика обновление не установится. Релиз без подписи панель не ставит. Подпись делает `tools/sign-release.ps1`; закрытый ключ хранится только у разработчика.
-- **«Запустить» и «Открыть папку» принимают только программы из вашего списка** (`apps.json`) — как «Завершить полностью».
-- **Всплывающие окна запрещены** (`window.open`, `target=_blank`): WebView2 не откроет отдельное окно мимо ограничения навигации.
-
-### Новое в v0.5.5: обновление без закрытия панели
-
-- **Кнопка «Обновить до vX» появляется сама, только когда вышла новая версия.** Панель раз в 6 часов (и через 15 секунд после запуска) спрашивает GitHub о последнем релизе; если он новее — в шапке появляется зелёная кнопка и всплывает сообщение «Есть обновление». По нажатию панель скачивает `likdom-hub.exe`, сверяет SHA-256 с тем, что публикует GitHub, подменяет файл и перезапускается сама. Если сумма не совпала — файл удаляется, старая версия остаётся. Запросы — только к `api.github.com` и `github.com`, никаких данных о ПК не отправляется.
-- GitVerse как источник обновлений не используется: его API требует токен, а сайт отвечает программам 429 (защита от ботов). Релизы на GitVerse выкладываются как и раньше.
-
-### Новое в v0.5.4: веб-приложения Chrome/Edge и программы вне обычных папок
-
-- **«Все установленные» и «Автодобавить новые» видят меню «Пуск».** Раньше список брался только из реестра «Программы и компоненты», и программы без пути к `.exe` (веб-приложения Chrome/Edge, переносные программы, часть лаунчеров) пропускались. Теперь добавляются и ярлыки меню «Пуск» — общие и пользователя; системные папки (Администрирование, Специальные возможности, Автозагрузка, Windows Kits) и ярлыки удаления/справки отсекаются. То же работает при первом запуске на новом ПК.
-- **«Запущена» для веб-приложений Chrome и Edge** (Instagram, YouTube и другие, установленные как приложение): у них нет своего процесса — ярлык запускает `chrome_proxy.exe` с `--app-id`, а окно живёт внутри браузера. Теперь панель узнаёт такое окно по его AppUserModelID (`…_crx_<id>`, в том числе в сокращённом виде, который пишет Chrome). Кнопки «Завершить полностью» у них нет: закрыть их можно только вместе со всем браузером.
-
-### Новое в v0.5.3: одна панель и исправления
-
-- **Одна копия программы.** Если панель уже открыта (даже свёрнута), повторный запуск ярлыком, двойным щелчком или из «Пуска» не открывает вторую панель, а разворачивает и выводит вперёд уже работающую. Окно, развёрнутое на весь экран, таким и возвращается.
-- **Исправлено:** кнопка «Завершить полностью» в правой панели не показывала подтверждение (ошибка в интерфейсе) — теперь работает.
-- **Исправлено:** «Копировать путь» копировал путь, но падал с ошибкой вместо подсказки «Скопировано».
-- **Исправлено:** гонка двух потоков при подсчёте открытых окон программ (могли теряться отметки «с окном» в статистике).
-- **Исправлено:** язык и направление текста (RTL для фарси) ставятся до первой отрисовки; раздел в карточке сразу на выбранном языке; временный скрипт PowerShell не остаётся в `%TEMP%`, если PowerShell не запустился; в «паспорте железа» при неопределённом статусе мониторов больше не попадают лишние устройства.
-
-### Новое в v0.5.2: многоязычный умный поиск
-Пишите название программы на своём языке — поиск поймёт. Работает и в главном поиске, и в окне **Все программы**:
-- **Транслитерация**: `обсидиан` → Obsidian, `гигакод` → GigaCode, `телеграм` → Telegram; персидский `ابسیدین` / `گیگاکد`; японская кана `オブシディアン` / `ギガコード` / `クローム`.
-- **Фонетика**: разные написания одного звучания сводятся к общей форме — `клод` ↔ Claude, `хром` ↔ Chrome, `ворд` ↔ Word, `эксель` ↔ Excel. Для персидского и японского, где гласные пропускаются или добавляются, сравнивается «скелет» согласных.
-- **Неверная раскладка**: `щиышвшфт` (набрано в русской раскладке вместо `obsidian`) и `пшпфсщву` (`gigacode`) тоже находят программу.
-- **Диакритика**: `obsidián`, `télégram`, `GİGACODE`.
-- **Словарь родных названий**, особенно для китайского: `黑曜石` → Obsidian, `谷歌` → Chrome, `电报` → Telegram, `记事本` → Блокнот; `блокнот`, `калькулятор`, `проводник` и др.
-- Обычный поиск по подстроке сохранён; короткие запросы (1–2 символа) ищутся только напрямую, без фонетических догадок.
-
-### Новое в v0.5.2: экран и мониторы, звук и периферия, плата и BIOS
-В мониторе ПК справа появились новые карточки (данные Windows без прав администратора, отсутствующие поля не выдумываются):
-- **Система** — модель компьютера, ОС, материнская плата, версия и дата BIOS, версия SMBIOS.
-- **Экран и мониторы** — для каждого активного монитора: производитель и модель панели (по EDID), год выпуска, диагональ и физический размер, разрешение с классом (Full HD, QHD / 2K, 4K UHD…), частота обновления, глубина цвета, масштаб Windows, ориентация, основной/дополнительный, тип подключения (встроенный eDP, HDMI, DisplayPort, USB-C, VGA, DVI).
-- **Звук и периферия** (сворачиваемая) — звуковые устройства, устройства воспроизведения и микрофоны, мышь и тачпад, клавиатура, камера, Bluetooth-адаптер и сопряжённые устройства.
-
-### Новое в v0.5.1: умные разделы и первый запуск без настройки
-- **Умная автокатегоризация** (Rust, `src/categorize.rs`): по названию, издателю и пути программа попадает в один из 10 разделов — «Браузеры», «ИИ и ассистенты», «Разработка», «Мессенджеры», «Офис и документы», «Графика и видео», «Музыка и медиа», «Игры», «Облако и файлы», «Система и утилиты». Названия разделов переведены на все 9 языков. Уже существующие разделы в `apps.json` не меняются и остаются в боковой панели.
-- **Первый запуск без настройки**: если `apps.json` нет (или это пустой список) — например, у нового пользователя на свежем ПК — программа сама сканирует установленные программы, убирает распространяемые компоненты, SDK, обновления, драйверы и установщики и создаёт чистый лаунчер из настоящих программ с известным .exe, разложенных по умным разделам. Существующий непустой `apps.json` никогда не перезаписывается.
-- **«+ Добавить»** в окне «Все программы» сам ставит умный раздел и пометку «Требуется интернет» для браузеров, мессенджеров, ИИ и облака; если .exe неизвестен, форма добавления открывается с уже выбранным разделом.
-- **«Автодобавить новые»** в окне «Все программы» добавляет одним нажатием все установленные программы, которых ещё нет в списке (без служебных пакетов).
-
-### Новое в v0.5.1: мощность батареи в ваттах
-В блоке «Батарея и питание» — живая **мощность батареи**: «+38,3 Вт» при зарядке и «−15,7 Вт» при разряде (знак «+» — заряд, «−» — разряд), с пометкой «замер». Источник — `CallNtPowerInformation(SystemBatteryState)` из `powrprof.dll`, без прав администратора. Мощность самого адаптера и потребление из розетки Windows и BIOS Lenovo без прав администратора не отдают — программа честно пишет об этом.
-
-### Исправлено в v0.5.1: прокрутка правой панели
-Правая панель (монитор ПК и карточка программы) растягивалась по высоте содержимого ниже края окна, поэтому до конца списка было не долистать. Теперь панель ограничена высотой окна и прокручивается до последней строки, в том числе при масштабе текста 115–150%; снизу добавлен отступ 48 px.
-
-### Новое имя
-Программа теперь называется **«Панель управления»** (переведено на все 9 языков). Имя файла `likdom-hub.exe`, папка установки и адрес репозитория не меняются, поэтому ярлыки и ссылки продолжают работать.
+- Защищены от закрытия антивирус и менеджер паролей Kaspersky (`avp.exe`, `avpui.exe`, `kpm.exe`), системные программы Windows, общие хосты (`explorer.exe`, `cmd.exe`, `python.exe` и др.) и сама Панель управления.
 
 ### Монитор ПК и «паспорт железа»
 Клик по пустому месту (или **Esc**) — и справа вместо карточки программы открывается **монитор компьютера в стиле Диспетчера задач**:
@@ -179,11 +66,59 @@
 
 ### Статистика за 24 часа — без записи на диск
 Кнопка **Статистика** в шапке: доля времени по программам и по разделам (полосы и «31% Claude · 25% ChatGPT · 20% Grok…»), общее время, число запусков, сколько программа работала с окном и сколько в фоне. Вкладки **1 ч / 6 ч / 24 ч**.
-- Всё хранится **только в оперативной памяти**, пока открыт Панель управления; **никаких файлов истории**.
+- Всё хранится **только в оперативной памяти**, пока открыта Панель управления; **никаких файлов истории**.
 - Для уже запущенных программ время сразу берётся из времени старта процесса в Windows (в пределах 24 ч), поэтому цифры есть с первой секунды; закрытые за это время программы тоже учитываются.
 
 ### Все установленные программы
-Кнопка **Все программы** открывает полный список установленного ПО (реестр Windows — машинные и пользовательские записи — и приложения Microsoft Store) с мгновенным поиском, издателем и версией. Видно, что уже есть в Панель управленияе, а кнопка **+ В Панель управления** добавляет программу в один клик (если путь к .exe неизвестен — открывается заполненная форма). Основная сетка при этом остаётся чистой.
+Кнопка **Все программы** открывает полный список: программы из реестра Windows, приложения Microsoft Store, меню «Пуск» и рабочий стол, веб-приложения Chrome и Edge. Есть поиск, издатель и версия. Видно, что уже добавлено, а кнопка **+ В Панель управления** добавляет программу в один клик.
+
+### Настройки: язык, темы, доступность
+Кнопка **⚙ Настройки** в шапке (и внизу слева) открывает одно окно:
+- **9 языков**: Русский, English, Español, 中文 (简体), Deutsch, Français, 日本語, Türkçe, فارسی (справа налево). Названия разделов переводятся, а ключи разделов в `apps.json` остаются прежними.
+- **Темы**: тёмная, светлая, высокий контраст (тёмная), высокий контраст (светлая).
+- **Масштаб текста**: 100%, 115%, 130%, 150%.
+- **Цветовосприятие**: обычное, красно-зелёный, сине-жёлтый, монохром.
+- **Дополнительно**: усиленные рамки и фокус, облегчённое чтение, убрать анимации.
+- Любая тема сочетается с любыми настройками зрения. Всё хранится локально и применяется сразу, без мигания. «Сбросить к стандарту» возвращает исходный вид.
+
+## English
+
+**All your apps at hand — and the whole PC at a glance.** **Control Panel** (`likdom-hub`, also known as Likdom Hub) keeps your programs in one window, shows which of them are running and closes them completely with one click. When nothing is selected, the right side becomes a PC monitor: live load, a full hardware passport, battery power in watts, temperature and a crypto-miner check.
+
+A single file of about 1 MB. No installation, no ads, no telemetry. Free and open source.
+
+**Download v0.5.16:** [GitHub](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.16) · [GitVerse](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.16) — [what’s new](CHANGELOG.md)
+
+### Why you may like it
+
+- **Works right away.** On first start it finds your installed programs and sorts them into sections. A new desktop shortcut becomes a card by itself.
+- **Shows what is running.** A green mark on the card, plus memory, CPU and how long the program has been running.
+- **Really closes programs.** Background processes and tray icons included: politely first, then by force.
+- **Finds things despite typos of layout.** Transliteration, phonetics, wrong keyboard layout and native names in 9 languages all work.
+- **An honest PC monitor.** If Windows does not report a value, the app says so. Nothing is invented; measured and estimated values are labelled.
+- **Battery in watts.** Current drain or charging power, wear and charge cycles.
+- **Small and self-contained.** Written in Rust on top of the system WebView2, with no bundled browser. It does not start PowerShell or scripts; it asks Windows directly.
+- **Respects your privacy.** Your list, notes and statistics stay on the computer. It goes online only for updates.
+- **Signed updates.** A file is installed only if both the checksum and the developer’s signature match.
+- **For everyone.** 9 languages (including right-to-left Persian), light, dark and high-contrast themes, larger text, colour-vision modes.
+
+### Features
+
+- **Launcher:** your own sections, real program icons, descriptions and notes, five sort orders, “needs internet” and “works offline” labels, a warning when a program was removed or moved.
+- **Live status:** start time, memory, processes, CPU, disk activity and power impact of each running program.
+- **End completely:** works for programs running as administrator too, after one UAC prompt. Windows components and Kaspersky are protected from being closed.
+- **PC monitor:** CPU, RAM, GPU, disk and network load, uptime.
+- **Hardware passport:** CPU, every RAM stick, graphics card, monitors, motherboard, BIOS, drives, network adapters, audio, camera, Bluetooth, keyboard and mouse.
+- **Battery and cooling:** power in watts, time left, capacity, wear, cycles, ACPI temperature sensors, thermal throttling, cooling policy.
+- **Miner check:** a heuristic look at all processes. It complements antivirus software and does not replace it.
+- **24-hour statistics:** which programs you used and for how long, kept only in memory.
+- **All programs:** registry, Microsoft Store, Start menu, desktop shortcuts, Chrome and Edge web apps in one searchable list.
+
+**Requirements:** Windows 10 or 11 (64-bit) with the Microsoft Edge WebView2 Runtime, already included in current Windows. No administrator rights needed. No autostart.
+
+**Privacy.** The app stores its list, icons, shortcut copies and settings locally. It contacts GitHub only to check the latest release (15 seconds after start, every 6 hours, or when you press “Check for updates”) and to download an update after you press “Update”. GitHub sees ordinary connection data such as your IP address. Windows and WebView2 may make requests of their own.
+
+**Build:** `cargo build --release` with Rust (`x86_64-pc-windows-msvc`) and Visual Studio Build Tools. For AI assistants: [llms.txt](llms.txt).
 
 ## Сборка
 
@@ -232,7 +167,7 @@ copy apps.example.json target\release\apps.json
 
 ## Монитор ПК: откуда данные
 
-Живые метрики — WinAPI и счётчики производительности PDH (`GetSystemTimes`, `GlobalMemoryStatusEx`, `GetSystemPowerStatus`, `CallNtPowerInformation`, `GPU Engine`, `PhysicalDisk`, `Network Interface`, `Thermal Zone Information`). Паспорт железа, список установленных программ и проверка на майнеры собираются скрытым процессом PowerShell (CIM/WMI, реестр, `powercfg`) в фоновом потоке, без окон и без прав администратора; результат держится только в памяти.
+Живые метрики — WinAPI и счётчики производительности PDH (`GetSystemTimes`, `GlobalMemoryStatusEx`, `GetSystemPowerStatus`, `CallNtPowerInformation`, `GPU Engine`, `PhysicalDisk`, `Network Interface`, `Thermal Zone Information`). Паспорт железа и проверка на майнеры — запросы WMI, реестр и WinAPI. Список программ — реестр, `PackageManager` для приложений Microsoft Store и ярлыки. Всё это идёт в фоновом потоке, без прав администратора; результат держится только в памяти. Единственная внешняя утилита — системная `powercfg.exe`: только она знает среднее время работы от батареи.
 
 ## Безопасность
 
@@ -259,8 +194,6 @@ copy apps.example.json target\release\apps.json
 - Кнопка «Обновить»: скачивает с GitHub программу и подпись, сверяет SHA-256 и подпись и только потом заменяет файл.
 
 Список программ, заметки и статистику Пульт никуда не отправляет. GitHub, как любой сайт, видит обычные данные соединения, например IP-адрес. Windows и WebView2 — отдельные компоненты Microsoft, за их собственные запросы Пульт не отвечает.
-
-**English.** The app stores its list, icons, shortcut copies and settings locally; usage statistics stay in RAM. It contacts GitHub only to check the latest release (15 seconds after start, every 6 hours, or when you press “Check for updates”) and to download an update after you press “Update”. GitHub sees ordinary connection data such as your IP address. Windows and WebView2 may make requests of their own.
 
 ## Поддержать проект · Support
 

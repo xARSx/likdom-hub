@@ -2,8 +2,6 @@
 // список всех установленных программ и проверка процессов на майнеры (по запросу, в фоне).
 use serde_json::{json, Map, Value};
 use std::ffi::c_void;
-use std::os::windows::process::CommandExt;
-use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -89,7 +87,6 @@ extern "system" {
 
 const PDH_MORE_DATA: u32 = 0x8000_07D2;
 const PDH_FMT: u32 = 0x200 | 0x8000; // double, без обрезки до 100
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 const PATHS: [&str; 11] = [
     r"\GPU Engine(*)\Utilization Percentage",
@@ -312,87 +309,6 @@ pub fn live_json() -> Vec<u8> {
     serde_json::to_vec(&Value::Object(o)).unwrap_or_else(|_| b"{}".to_vec())
 }
 
-// ---------- PowerShell в фоне (скрыто, с таймаутом) ----------
-
-fn b64(data: &[u8]) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::with_capacity(data.len() * 4 / 3 + 4);
-    for ch in data.chunks(3) {
-        let n = (ch[0] as u32) << 16 | (*ch.get(1).unwrap_or(&0) as u32) << 8 | *ch.get(2).unwrap_or(&0) as u32;
-        for i in 0..4 {
-            if i <= ch.len() {
-                s.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                s.push('=');
-            }
-        }
-    }
-    s
-}
-
-pub fn run_ps(script: &str, timeout: Duration) -> Option<Value> {
-    // v0.5.2: длинные скрипты не помещаются в командную строку -EncodedCommand (лимит ~32 КБ), поэтому запускаем их из временного файла.
-    let tmp = if script.len() > 6000 {
-        let p = std::env::temp_dir().join(format!("likdom-ps-{}-{}.ps1", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos())));
-        let mut bytes = vec![0xEF, 0xBB, 0xBF];
-        bytes.extend_from_slice(script.as_bytes());
-        if std::fs::write(&p, bytes).is_ok() { Some(p) } else { None }
-    } else {
-        None
-    };
-    let utf16: Vec<u8> = script.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
-    let sys = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
-    let child = Command::new(format!("{sys}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"))
-        .args(match &tmp {
-            Some(p) => vec!["-NoProfile".to_string(), "-NonInteractive".to_string(), "-ExecutionPolicy".to_string(), "Bypass".to_string(), "-File".to_string(), p.to_string_lossy().into_owned()],
-            None => vec!["-NoProfile".to_string(), "-NonInteractive".to_string(), "-ExecutionPolicy".to_string(), "Bypass".to_string(), "-EncodedCommand".to_string(), b64(&utf16)],
-        })
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn();
-    let mut child = match child {
-        Ok(c) => c,
-        Err(_) => {
-            if let Some(p) = &tmp {
-                let _ = std::fs::remove_file(p);
-            }
-            return None;
-        }
-    };
-    let mut out = child.stdout.take()?;
-    let reader = std::thread::spawn(move || {
-        let mut v = Vec::new();
-        let _ = std::io::Read::read_to_end(&mut out, &mut v);
-        v
-    });
-    let start = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if start.elapsed() < timeout => std::thread::sleep(Duration::from_millis(100)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                break;
-            }
-        }
-    }
-    let bytes = reader.join().ok()?;
-    if let Some(p) = &tmp {
-        let _ = std::fs::remove_file(p);
-    }
-    let text = String::from_utf8_lossy(&bytes);
-    serde_json::from_str(text.trim().trim_start_matches('\u{feff}')).ok()
-}
-
-/// На занятом на 100 % процессоре скрипт идёт больше 90 с; окно в это время работает.
-const SPECS_TIMEOUT: Duration = Duration::from_secs(240);
-const SPECS_PS: &str = include_str!("specs.ps1");
-const INSTALLED_PS: &str = include_str!("installed.ps1");
-const MINERS_PS: &str = include_str!("miners.ps1");
-
 pub fn start() {
     std::thread::spawn(|| {
         if let Ok(mut g) = LIVE.lock() {
@@ -400,7 +316,7 @@ pub fn start() {
                 g.pdh = pdh_open();
             }
         }
-        let v = run_ps(SPECS_PS, SPECS_TIMEOUT).unwrap_or_else(|| json!({ "error": true }));
+        let v = crate::specs::collect().unwrap_or_else(|| json!({ "error": true }));
         if let Ok(mut s) = SPECS.lock() {
             *s = Some(v);
         }
@@ -432,7 +348,7 @@ struct Scan {
 static INSTALLED: Mutex<Scan> = Mutex::new(Scan { data: None, at: None, busy: false });
 static MINERS: Mutex<Scan> = Mutex::new(Scan { data: None, at: None, busy: false });
 
-fn cached(cell: &'static Mutex<Scan>, script: &'static str, max_age: Duration, refresh: bool) -> Value {
+fn cached(cell: &'static Mutex<Scan>, scan: fn() -> Option<Value>, max_age: Duration, refresh: bool) -> Value {
     let mut g = match cell.lock() {
         Ok(g) => g,
         Err(p) => p.into_inner(),
@@ -442,7 +358,7 @@ fn cached(cell: &'static Mutex<Scan>, script: &'static str, max_age: Duration, r
     if started {
         g.busy = true;
         std::thread::spawn(move || {
-            let v = run_ps(script, Duration::from_secs(120));
+            let v = scan();
             if let Ok(mut g) = cell.lock() {
                 if let Some(v) = v {
                     g.data = Some(v);
@@ -456,11 +372,11 @@ fn cached(cell: &'static Mutex<Scan>, script: &'static str, max_age: Duration, r
 }
 
 pub fn installed_json(refresh: bool) -> Value {
-    cached(&INSTALLED, INSTALLED_PS, Duration::from_secs(600), refresh)
+    cached(&INSTALLED, crate::installed::scan, Duration::from_secs(600), refresh)
 }
 
 pub fn miners_json() -> Vec<u8> {
-    serde_json::to_vec(&cached(&MINERS, MINERS_PS, Duration::from_secs(12), false)).unwrap_or_else(|_| b"{}".to_vec())
+    serde_json::to_vec(&cached(&MINERS, crate::miners::scan, Duration::from_secs(12), false)).unwrap_or_else(|_| b"{}".to_vec())
 }
 
 /// PID можно завершать из «Проверки на майнеры», только если он есть в последнем списке подозрительных.
@@ -476,13 +392,6 @@ pub fn flagged_pid(pid: u32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn base64_matches_reference() {
-        assert_eq!(b64(b"Man"), "TWFu");
-        assert_eq!(b64(b"Ma"), "TWE=");
-        assert_eq!(b64(b"M"), "TQ==");
-    }
 
     #[test]
     fn gpu_sums_per_engine_then_max() {
@@ -504,49 +413,6 @@ mod tests {
         assert!(v["ram"]["total"].as_u64().unwrap() > 1 << 30);
         if let Ok(p) = std::env::var("LIKDOM_DUMP") {
             std::fs::write(format!("{p}\\live.json"), v.to_string()).unwrap();
-        }
-    }
-
-    /// Real Windows files with the \\?\ prefix are not "masquerade"; fakes outside Windows still are.
-    #[test]
-    fn miners_masq_check() {
-        let head = MINERS_PS.split("# --- scan").next().unwrap();
-        let probe = r#"
-$w=$env:SystemRoot
-[ordered]@{
- real_prefixed=(Test-Masq ('\\?\'+$w+'\system32\conhost.exe') 'conhost.exe')
- real_nt=(Test-Masq ('\??\'+$w.ToUpper()+'\System32\svchost.exe') 'svchost.exe')
- real_plain=(Test-Masq ($w+'\explorer.exe') 'explorer.exe')
- fake_temp=(Test-Masq 'C:\Users\x\AppData\Local\Temp\svchost.exe' 'svchost.exe')
- fake_prefixed=(Test-Masq '\\?\C:\Users\x\Downloads\conhost.exe' 'conhost.exe')
- fake_lookalike=(Test-Masq ($w+'\system32x\lsass.exe') 'lsass.exe')
- other_name=(Test-Masq 'C:\Users\x\Temp\notepad.exe' 'notepad.exe')
-} | ConvertTo-Json -Compress"#;
-        let v = run_ps(&format!("{head}\n{probe}"), Duration::from_secs(60)).expect("probe");
-        for k in ["real_prefixed", "real_nt", "real_plain", "other_name"] {
-            assert_eq!(v[k], false, "{k}: {v}");
-        }
-        for k in ["fake_temp", "fake_prefixed", "fake_lookalike"] {
-            assert_eq!(v[k], true, "{k}: {v}");
-        }
-        // Full scan on this PC: genuine system processes must not be flagged as masquerade.
-        let m = run_ps(MINERS_PS, Duration::from_secs(90)).expect("scan");
-        for f in m["flagged"].as_array().unwrap() {
-            let r = f["reasons"].to_string();
-            assert!(!(r.contains("masq:") && f["path"].as_str().unwrap_or("").to_lowercase().contains("\\windows\\system32\\")), "{f}");
-        }
-    }
-
-    #[test]
-    fn specs_script_returns_hardware() {
-        let v = run_ps(SPECS_PS, SPECS_TIMEOUT).expect("specs");
-        assert!(v["cpu"][0]["name"].as_str().map_or(false, |s| !s.is_empty()), "{v}");
-        if let Ok(p) = std::env::var("LIKDOM_DUMP") {
-            std::fs::write(format!("{p}\\specs.json"), v.to_string()).unwrap();
-            let i = run_ps(INSTALLED_PS, Duration::from_secs(120)).unwrap();
-            std::fs::write(format!("{p}\\installed.json"), i.to_string()).unwrap();
-            let m = run_ps(MINERS_PS, Duration::from_secs(60)).unwrap();
-            std::fs::write(format!("{p}\\miners.json"), m.to_string()).unwrap();
         }
     }
 }

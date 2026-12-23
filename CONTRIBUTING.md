@@ -21,7 +21,7 @@ cd likdom-hub
 # Запуск тестов
 cargo test --release
 
-# Релизная сборка (< 1 МБ)
+# Релизная сборка (около 1 МБ)
 cargo build --release
 ```
 

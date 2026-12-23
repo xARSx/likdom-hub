@@ -65,13 +65,17 @@ enum Cmd {
 mod desktop;
 mod guard;
 mod icon;
+mod installed;
+mod miners;
 mod procs;
 mod stats;
 mod sysinfo;
 mod categorize;
 mod sign;
 mod single;
+mod specs;
 mod update;
+mod win;
 use procs::{kill_target, status_json, target_for, KillReport};
 
 /// Запись программы из apps.json по точному пути. Запуск, папка и закрытие принимают только такие пути.

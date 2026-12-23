@@ -1079,11 +1079,12 @@ dependencies = [
 
 [[package]]
 name = "likdom-hub"
-version = "0.5.15"
+version = "0.5.16"
 dependencies = [
  "serde",
  "serde_json",
  "tao",
+ "windows",
  "winresource",
  "wry",
 ]

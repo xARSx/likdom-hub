@@ -124,8 +124,7 @@ pub fn first_run(base: &std::path::Path) {
     if !empty {
         return;
     }
-    let Some(list) = crate::sysinfo::run_ps(include_str!("installed.ps1"), std::time::Duration::from_secs(120)) else { return };
-    let mut list = if list.is_array() { list } else { Value::Array(vec![list]) };
+    let Some(mut list) = crate::installed::scan() else { return };
     annotate(&mut list);
     let mut out = Vec::new();
     let mut seen = std::collections::HashSet::new();

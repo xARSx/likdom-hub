@@ -384,7 +384,7 @@ enum LnkInfo {
 type VtFn = usize;
 
 /// Цель и аргументы ярлыка через IShellLinkW (GetPath, GetArguments). Для ярлыков Store путь пустой.
-fn lnk_target_com(lnk: &Path) -> Option<(String, String)> {
+pub fn lnk_target_com(lnk: &Path) -> Option<(String, String)> {
     let clsid = Guid { d1: 0x0002_1401, d2: 0, d3: 0, d4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46] };
     let iid_link = Guid { d1: 0x0002_14F9, d2: 0, d3: 0, d4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46] };
     let iid_file = Guid { d1: 0x0000_010B, d2: 0, d3: 0, d4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46] };
@@ -632,7 +632,7 @@ extern "system" fn visible_cb(hwnd: isize, lparam: isize) -> i32 {
 }
 
 /// Свой список у каждого вызова: окно и поток статистики зовут это одновременно.
-fn visible_window_pids() -> Vec<u32> {
+pub fn visible_window_pids() -> Vec<u32> {
     let mut v: Vec<u32> = Vec::new();
     // SAFETY: см. visible_cb.
     unsafe {

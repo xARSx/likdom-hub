@@ -3,6 +3,7 @@
 // сверяем SHA-256 с тем, что публикует GitHub, и подпись своим ключом (src/sign.rs), подменяем файл и перезапускаемся.
 // Релиз без likdom-hub.exe.sig или с чужой подписью не ставится — даже если аккаунт GitHub взломан.
 // GitVerse не годится как источник: его API требует токен, а сайт отдаёт 429 программам (защита от ботов).
+use crate::win::https_get;
 use crate::{EventLoopProxy, UserEvent};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -82,16 +83,23 @@ pub fn start() {
     });
 }
 
+/// Больше этого файл обновления не бывает (сейчас около 1 МБ).
+const MAX_EXE: usize = 64 << 20;
+
 fn fetch() -> Option<Latest> {
-    let script = format!(
-        "$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8;\
-[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;\
-$r=Invoke-RestMethod -UseBasicParsing -TimeoutSec 20 -Headers @{{'User-Agent'='likdom-hub'}} '{API}';\
-$a=@($r.assets|?{{$_.name -eq 'likdom-hub.exe'}})[0];\
-$s=@($r.assets|?{{$_.name -eq 'likdom-hub.exe.sig'}})[0];\
-[ordered]@{{tag=[string]$r.tag_name;url=[string]$a.browser_download_url;digest=[string]$a.digest;sig=[string]$s.browser_download_url}}|ConvertTo-Json -Compress"
-    );
-    parse(&crate::sysinfo::run_ps(&script, Duration::from_secs(40))?)
+    let r = https_get(API, 4 << 20, Duration::from_secs(40))?;
+    parse(&pick(&serde_json::from_slice(&r).ok()?))
+}
+
+/// Из ответа GitHub берём только то, что проверяет parse.
+fn pick(r: &Value) -> Value {
+    let asset = |name: &str, k: &str| r["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"] == name)).map(|x| x[k].clone());
+    json!({
+        "tag": r["tag_name"],
+        "url": asset("likdom-hub.exe", "browser_download_url"),
+        "digest": asset("likdom-hub.exe", "digest"),
+        "sig": asset("likdom-hub.exe.sig", "browser_download_url"),
+    })
 }
 
 /// Ответ GitHub → Latest. Ссылка обязана вести на наш релиз, хэш — sha256 из 64 hex-символов, подпись — рядом с exe.
@@ -100,7 +108,7 @@ fn parse(v: &Value) -> Option<Latest> {
     let version = g("tag").trim_start_matches('v').to_string();
     let url = g("url");
     let sha256 = g("digest").strip_prefix("sha256:")?.to_lowercase();
-    let ok_url = url.starts_with(DL_PREFIX) && url.ends_with("/likdom-hub.exe") && !url.contains('\'') && !url.contains("..");
+    let ok_url = url.starts_with(DL_PREFIX) && url.ends_with("/likdom-hub.exe") && !url.contains("..");
     let ok_hash = sha256.len() == 64 && sha256.bytes().all(|b| b.is_ascii_hexdigit());
     let ok_ver = !version.is_empty() && version.split('.').all(|p| p.parse::<u64>().is_ok());
     let sig_url = g("sig");
@@ -183,33 +191,14 @@ fn apply(l: &Latest) -> Result<(), String> {
 fn replace(exe: &Path, l: &Latest) -> Result<(), String> {
     let dir = exe.parent().ok_or("нет папки программы")?;
     let new = dir.join("likdom-hub.new.exe");
-    let sig = dir.join("likdom-hub.new.sig");
     let old = dir.join("likdom-hub.old.exe");
-    let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
-    let script = format!(
-        "$ErrorActionPreference='Stop';[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;\
-$ProgressPreference='SilentlyContinue';\
-Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -Headers @{{'User-Agent'='likdom-hub'}} -Uri '{}' -OutFile '{}';\
-Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Headers @{{'User-Agent'='likdom-hub'}} -Uri '{}' -OutFile '{}';\
-'true'",
-        l.url,
-        q(&new),
-        l.sig_url,
-        q(&sig)
-    );
-    let downloaded = crate::sysinfo::run_ps(&script, Duration::from_secs(180)) == Some(Value::Bool(true));
-    let checked = (|| {
-        if !downloaded {
-            return Err("не удалось скачать файл обновления или подпись");
-        }
-        let bytes = std::fs::read(&new).map_err(|_| "не удалось прочитать скачанный файл обновления")?;
-        let sig_text = std::fs::read_to_string(&sig).map_err(|_| "не удалось прочитать скачанную подпись")?;
-        validate_payload(&bytes, &l.sha256, &sig_text)
-    })();
-    let _ = std::fs::remove_file(&sig);
-    if let Err(e) = checked {
+    // Непроверенный файл на диск не попадает: сначала сверяем хэш и подпись в памяти.
+    let bytes = https_get(&l.url, MAX_EXE, Duration::from_secs(180)).ok_or("не удалось скачать файл обновления")?;
+    let sig = https_get(&l.sig_url, 4096, Duration::from_secs(60)).ok_or("не удалось скачать подпись обновления")?;
+    validate_payload(&bytes, &l.sha256, &String::from_utf8_lossy(&sig))?;
+    if let Err(e) = std::fs::write(&new, &bytes) {
         let _ = std::fs::remove_file(&new);
-        return Err(e.into());
+        return Err(format!("нет доступа к папке программы: {e}"));
     }
     let _ = std::fs::remove_file(&old);
     // Запущенный .exe нельзя перезаписать, но можно переименовать.
@@ -223,10 +212,10 @@ Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Headers @{{'User-Agent'='likd
 
 fn validate_payload(bytes: &[u8], expected_sha256: &str, signature: &str) -> Result<(), &'static str> {
     if !crate::sign::matches_sha256(bytes, expected_sha256) {
-        return Err("контрольная сумма не совпала — файл удалён");
+        return Err("контрольная сумма не совпала — файл не установлен");
     }
     if !crate::sign::verify(bytes, signature) {
-        return Err("подпись обновления не совпала с ключом разработчика — файл удалён");
+        return Err("подпись обновления не совпала с ключом разработчика — файл не установлен");
     }
     Ok(())
 }
@@ -253,6 +242,12 @@ mod tests {
         assert!(parse(&evil).is_none());
         let nohash = json!({"tag": "v9.9.9", "url": "https://github.com/xARSx/likdom-hub/releases/download/v9.9.9/likdom-hub.exe", "digest": ""});
         assert!(parse(&nohash).is_none());
+        // Настоящий ответ GitHub: лишние файлы не мешают, релиз без подписи не ставится.
+        let file = |n: &str| json!({"name": n, "browser_download_url": format!("https://github.com/xARSx/likdom-hub/releases/download/v0.5.4/{n}"), "digest": format!("sha256:{h}")});
+        let r = json!({"tag_name": "v0.5.4", "assets": [file("likdom-hub-v0.5.4-windows-x64.zip"), file("likdom-hub.exe"), file("likdom-hub.exe.sig")]});
+        assert_eq!(parse(&pick(&r)), parse(&ok));
+        assert!(parse(&pick(&json!({"tag_name": "v0.5.4", "assets": [file("likdom-hub.exe")]}))).is_none());
+        assert!(parse(&pick(&json!({"message": "API rate limit exceeded"}))).is_none());
     }
 
     #[test]
