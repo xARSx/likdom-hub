@@ -9,7 +9,7 @@
 
 Видно, что сейчас работает, а лишнее закрывается целиком одной кнопкой.<br>Рядом живой монитор компьютера: нагрузка, память, батарея в ваттах.
 
-<a href="https://gitverse.ru/Galadriel/likdom-hub/releases/download/v0.5.17/likdom-hub-v0.5.17-windows-x64.zip"><img src="../docs/download-zip-ru.png" width="400" alt="Скачать для Windows: архив ZIP, 0,5 МБ, бесплатно"></a>
+<a href="https://gitverse.ru/Galadriel/likdom-hub/releases/latest/download/likdom-hub.zip"><img src="../docs/download-zip-ru.png" width="400" alt="Скачать для Windows: архив ZIP, 0,5 МБ, бесплатно"></a>
 
 Windows 10 и 11 · без установки · без рекламы · 9 языков
 
@@ -78,7 +78,7 @@ Windows 10 и 11 · без установки · без рекламы · 9 яз
 
 See what is running and close it completely with one click.<br>With a live PC monitor: load, memory, battery power in watts.
 
-<a href="https://gitverse.ru/Galadriel/likdom-hub/releases/download/v0.5.17/likdom-hub-v0.5.17-windows-x64.zip"><img src="../docs/download-zip-en.png" width="400" alt="Download for Windows: ZIP archive, 0.5 MB, free"></a>
+<a href="https://gitverse.ru/Galadriel/likdom-hub/releases/latest/download/likdom-hub.zip"><img src="../docs/download-zip-en.png" width="400" alt="Download for Windows: ZIP archive, 0.5 MB, free"></a>
 
 Windows 10 and 11 · no installation · no ads · 9 languages
 
