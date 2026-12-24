@@ -83,8 +83,7 @@ html.a-borders #sort{border:2px solid var(--line2)}
 .badge{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .off{background:rgba(148,163,184,.14);color:#B9C3D6}
 .run{background:rgba(52,211,153,.16);color:var(--em)}
-.run::before{box-shadow:0 0 0 3px rgba(52,211,153,.22),0 0 8px rgba(52,211,153,.8);animation:beat 2.2s ease-in-out infinite}
-@keyframes beat{50%{box-shadow:0 0 0 3px rgba(52,211,153,.08),0 0 3px rgba(52,211,153,.4)}}
+.run::before{box-shadow:0 0 0 3px rgba(52,211,153,.22),0 0 8px rgba(52,211,153,.8)} /* без мигания: бесконечная анимация перерисовывала окно и грузила процессор */
 .card.isrun{border-color:rgba(52,211,153,.30);background:linear-gradient(180deg,rgba(52,211,153,.07),rgba(52,211,153,.015))}
 .card.isrun.sel{border-color:rgba(124,140,255,.45)}
 .lrow{display:flex;gap:8px;margin:6px 0 10px}.lrow .launch{margin:0;flex:1;min-width:0}
@@ -429,7 +428,7 @@ $("chkb").onclick=async()=>{if(CHK.k==="chkIng")return;CHK={k:"chkIng"};chkRende
  chkRender()};
 $("chkup").onclick=()=>{$("vback").classList.remove("show");$("updb").click()};
 const openSet=()=>{$("vback").classList.add("show");updSt().then(d=>{CHKAT=d.checkedAt;chkRender()}).catch(()=>{})};
-chkUpd();setInterval(chkUpd,30000);// GitHub отвечает через 15 с + время PowerShell (до ~1 мин), запрос локальный
+chkUpd();setInterval(chkUpd,30000);// первая проверка GitHub — через 15 с после запуска, а этот запрос локальный
 function hue(s){let h=0;for(const c of s)h=(h*31+c.codePointAt(0))%360;return h}
 function icon(a){const h=hue(a.name),l=(a.name.match(/[\p{L}\p{N}]/u)||["?"])[0].toUpperCase();
  const mono='<div class="mono" style="background:linear-gradient(135deg,hsl('+h+' 75% 60%),hsl('+((h+50)%360)+' 70% 45%))">'+esc(l)+'</div>';

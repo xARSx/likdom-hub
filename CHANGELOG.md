@@ -2,6 +2,13 @@
 
 Самые новые изменения — вверху. Файлы каждого выпуска: [GitHub](https://github.com/xARSx/likdom-hub/releases) · [GitVerse](https://gitverse.ru/Galadriel/likdom-hub/releases).
 
+## v0.5.17 — меньше нагрузки на процессор
+
+- **Открытый Пульт больше не грузит процессор.** Зелёная точка у запущенных программ мигала без остановки, и окно постоянно перерисовывалось. Теперь точка просто горит.
+- **Свёрнутый Пульт отдыхает**: не рисует и не опрашивает программы, пока окно не развернут.
+
+**English.** The open window no longer keeps the CPU busy: the green "running" dot used to blink endlessly and forced constant redrawing; now it simply glows. A minimised window stops drawing and polling until it is restored.
+
 ## v0.5.16 — без скрытого PowerShell
 
 - **Пульт больше не запускает PowerShell.** Паспорт железа, список программ, проверку на майнеры и обновления он теперь получает у Windows напрямую (WMI, реестр, WinAPI, WinHTTP).

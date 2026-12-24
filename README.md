@@ -6,7 +6,7 @@
 
 Один файл около 1 МБ. Без установки, без рекламы, без телеметрии. Бесплатно, с открытым кодом.
 
-**Скачать v0.5.16:** [GitHub](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.16) · [GitVerse](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.16) — [что нового](CHANGELOG.md)
+**Скачать v0.5.17:** [GitHub](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.17) · [GitVerse](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.17) — [что нового](CHANGELOG.md)
 
 ![Панель управления · Control Panel — интерфейс](docs/screenshot.png)
 
@@ -87,7 +87,7 @@
 
 A single file of about 1 MB. No installation, no ads, no telemetry. Free and open source.
 
-**Download v0.5.16:** [GitHub](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.16) · [GitVerse](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.16) — [what’s new](CHANGELOG.md)
+**Download v0.5.17:** [GitHub](https://github.com/xARSx/likdom-hub/releases/tag/v0.5.17) · [GitVerse](https://gitverse.ru/Galadriel/likdom-hub/releases/tag/v0.5.17) — [what’s new](CHANGELOG.md)
 
 ### Why you may like it
 
