@@ -1,6 +1,6 @@
 # Для разработчиков · For developers
 
-[← На главную](../README.md) · [Правила участия · Contributing](../CONTRIBUTING.md)
+[← На главную](../) · [Правила участия · Contributing](../CONTRIBUTING.md)
 
 **In English:** build with `cargo build --release` (Rust `x86_64-pc-windows-msvc` and Visual Studio Build Tools), test with `cargo test --release`.
 

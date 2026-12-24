@@ -1,3 +1,4 @@
+<!-- Эта страница для GitHub. README.md показывает GitHub (кнопка EXE), .gitverse/README.md показывает GitVerse (кнопка ZIP). Текст менять в обоих. -->
 <div align="center">
 
 <img src="docs/logo.png" width="104" alt="Значок программы">
