@@ -25,7 +25,7 @@ Windows 10 и 11 · без установки · без рекламы · 9 яз
 2. **Положите его в отдельную папку,** например «Панель управления» в «Документах». Рядом с собой программа будет хранить список и настройки карточек.
 3. **Откройте двойным щелчком.** Программа сама найдёт всё, что у вас установлено, и разложит по разделам.
 
-> **Windows показала окно «Система Windows защитила ваш компьютер»?** Так она встречает новые программы без платного сертификата издателя. Если файл скачан с этой страницы, нажмите «Подробнее», затем «Выполнить в любом случае». Браузер тоже может переспросить, тогда выберите «Сохранить».
+> **Windows показала предупреждение безопасности?** Сверьте SHA-256 файла с опубликованной суммой официального выпуска и убедитесь в его происхождении. Если происхождение или сумма не подтверждаются, не запускайте файл. Не отключайте защитные функции Windows и антивирус.
 
 ## Чем она удобна
 
@@ -92,7 +92,7 @@ Windows 10 and 11 · no installation · no ads · 9 languages
 2. **Put it in a folder of its own,** for example “Control Panel” in Documents. The app keeps its list next to itself.
 3. **Double-click it.** The app finds your installed programs and sorts them into sections. The language is under “Настройки” (the gear button).
 
-> **Windows says “Windows protected your PC”?** That is how it greets new programs without a paid publisher certificate. If you downloaded the file from this page, press “More info”, then “Run anyway”.
+> **Windows shows a security warning?** Verify the file against the official release SHA-256 and its source. If provenance or the checksum cannot be verified, do not run it. Do not disable Windows protection or antivirus.
 
 ### Why you may like it
 
@@ -125,6 +125,7 @@ The app is free and open source. If it helps you, you can support further develo
 - [Политика безопасности · Security Policy](SECURITY.md) — как приватно сообщить об уязвимости
 - [Кодекс поведения · Code of Conduct](CODE_OF_CONDUCT.md)
 - [Лицензия · License (MIT)](LICENSE)
+- [AGENTS.md](AGENTS.md) — безопасная работа через интерфейс для ИИ-ассистентов (RU/EN) · AI assistant onboarding and manual alternatives
 - [llms.txt](llms.txt) — краткая карточка проекта для ИИ-ассистентов и ИИ-поисковиков · short project card for AI assistants
 
 Прежнее название программы: «Пульт Likdom». Она есть [на GitHub](https://github.com/xARSx/likdom-hub) и [на GitVerse](https://gitverse.ru/Galadriel/likdom-hub).

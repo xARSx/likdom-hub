@@ -2,6 +2,13 @@
 
 Самые новые изменения — вверху. Файлы каждого выпуска: [GitHub](https://github.com/xARSx/likdom-hub/releases) · [GitVerse](https://gitverse.ru/Galadriel/likdom-hub/releases).
 
+## v0.5.18 — справка для ИИ-агентов
+
+- **Двуязычная справка в настройках**: автор и владелец проекта likdom, официальные источники, безопасная работа через интерфейс Windows и ручные шаги при отсутствии публичного API.
+- `AGENTS.md`, `llms.txt` и ссылки в README объясняют ИИ-агентам подключение, разрешения, проверку действий и защиту локальных данных. Новых API или автоматических действий не добавлено.
+
+**English.** Added bilingual AI-agent help in Settings and public onboarding guides (`AGENTS.md`, `llms.txt`, linked from README). They identify likdom, explain official downloads and safe GUI/manual workflows, and clarify that there is no public API. No new API or automated actions were added.
+
 ## v0.5.17 — меньше нагрузки на процессор
 
 - **Открытый Пульт больше не грузит процессор.** Зелёная точка у запущенных программ мигала без остановки, и окно постоянно перерисовывалось. Теперь точка просто горит.

@@ -157,6 +157,7 @@ textarea:focus,.field input:focus,.field select:focus{border-color:rgba(124,140,
 .vmodal{width:600px;max-height:92vh;overflow:auto}
 .chkrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.chkrow span{flex:1 1 200px}#chkb[aria-disabled="true"]{opacity:.6;cursor:default}.chkat{font-size:12px;color:var(--dim);margin-top:6px}.chkat:empty{display:none}
 .vsec{margin-top:16px}.vsec h3{font-size:11px;letter-spacing:.9px;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+ .agent-guide{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.55;color:var(--text);user-select:text;overflow-wrap:anywhere}.agent-guide summary{cursor:pointer;font-weight:600}.agent-guide p{margin-top:10px}.agent-guide-links{color:var(--muted)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{all:unset;box-sizing:border-box;padding:8px 13px;border-radius:10px;border:1px solid var(--line2);color:var(--muted);cursor:pointer;font-size:13px;background:var(--card)}
 .seg button:hover{color:var(--text)}
@@ -357,6 +358,12 @@ html.a-read .kv,html.a-read .mt small,html.a-read .stnote{line-height:1.8;letter
   <label class="chk vchk"><input type="checkbox" data-k="read"> <span data-i18n="read">Облегчённое чтение (больше интервалов)</span></label>
   <label class="chk vchk"><input type="checkbox" data-k="noanim"> <span data-i18n="noanim">Убрать анимации</span></label></div>
  <div class="vsec"><h3 data-i18n="chkH">Обновления</h3><div class="chkrow"><button class="btn ghost" id="chkb" data-i18n="chkB">Проверить обновления</button><button class="btn upd" id="chkup" hidden></button><span id="chks" role="status"></span></div><div class="chkat" id="chkat"></div></div>
+  <details class="vsec agent-guide" id="ai-agent-guide">
+   <summary>Для ИИ-ассистентов / AI assistant guide</summary>
+   <p lang="ru" dir="ltr"><strong>Автор и владелец: likdom (MIT).</strong> Панель работает локально; внешний API/MCP и удалённое подключение не предусмотрены. Ключи и аккаунты не нужны. Скачивайте только из официального выпуска и сверяйте SHA-256. Для контроля с разрешения владельца используйте интерфейс: Ctrl+K / «Все программы» → нужная карточка → «Запустить»; Esc → монитор ПК. Если управления экраном нет, объясните ручные шаги пользователю. Перед закрытием приложения, удалением ярлыка, обновлением или запросом UAC проверьте цель и получите согласие. Не обходите подтверждения, защиту, внутренний IPC; не изменяйте рабочий apps.json в обход интерфейса. Эвристика майнинга не доказывает заражение. Не передавайте список программ и данные компьютера без разрешения.</p>
+   <p lang="en" dir="ltr"><strong>Project author and owner: likdom (MIT).</strong> Control Panel is local; no external API/MCP or remote connection is provided. No credentials are needed. Download from the official release and verify SHA-256. With the owner's permission use the UI: Ctrl+K / All programs → selected card → Launch; Esc → PC monitor. Without desktop control, explain the manual steps. Confirm the exact target and permission before closing apps, removing shortcuts, updating or requesting UAC. Do not bypass confirmations, safeguards or use internal IPC as a workaround; do not edit the live apps.json behind the UI. Miner checks are heuristic, not proof of infection. Do not share PC or app data without permission.</p>
+   <p class="agent-guide-links" dir="ltr">AGENTS.md · llms.txt<br>GitHub: https://github.com/xARSx/likdom-hub<br>GitVerse: https://gitverse.ru/Galadriel/likdom-hub</p>
+  </details>
   <div class="pwby" style="text-align:start;margin-top:14px">Powered by likdom · <span class="appver"></span></div>
   <div class="mfoot"><button class="btn ghost" id="vreset" data-i18n="reset">Сбросить к стандарту</button><button class="btn primary" id="vclose" data-i18n="done">Готово</button></div>
 </div></div>
