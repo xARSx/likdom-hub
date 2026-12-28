@@ -5,8 +5,9 @@
 ## v0.5.19 — запуск на чистой Windows
 
 - **Пульт открывается на компьютере без библиотеки Visual C++.** Раньше на свежей Windows вместо окна появлялось сообщение, что не найден `VCRUNTIME140.dll`. Теперь всё нужное лежит внутри одного файла, доустанавливать ничего не надо.
+- **Крестик срабатывает сразу после запуска.** Если закрыть окно, пока оно ещё белое, Пульт больше не остаётся открытым.
 
-**English.** Control Panel now starts on a fresh Windows without the Visual C++ Redistributable. It used to stop with a “VCRUNTIME140.dll was not found” message; the runtime is now built into the single `.exe`.
+**English.** Control Panel now starts on a fresh Windows without the Visual C++ Redistributable. It used to stop with a “VCRUNTIME140.dll was not found” message; the runtime is now built into the single `.exe`. Closing the window while it is still loading now works.
 
 ## v0.5.18 — справка для ИИ-агентов
 

@@ -412,20 +412,24 @@ fn main() -> wry::Result<()> {
         .with_url(format!("{ORIGIN}index.html"))
         .build(&window)?;
 
+    let mut webview = Some(webview);
     let mut minimized = false;
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         let _keep_alive = (&window, &web_context);
         match event {
-            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *control_flow = ControlFlow::Exit,
+            // Выходим сами: ControlFlow::Exit tao теряет, если крестик нажали до появления страницы.
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } | Event::UserEvent(UserEvent::Exit) => {
+                drop(webview.take()); // закрыть страницу штатно, чтобы сохранились настройки
+                std::process::exit(0);
+            }
             // WebView2 сам не узнаёт, что окно свернули, и продолжает рисовать и опрашивать программы.
             Event::WindowEvent { event: WindowEvent::Resized(_), .. } if window.is_minimized() != minimized => {
                 minimized = !minimized;
-                let _ = webview.set_visible(!minimized);
+                let _ = webview.as_ref().map(|w| w.set_visible(!minimized));
             }
-            Event::UserEvent(UserEvent::Exit) => *control_flow = ControlFlow::Exit,
             Event::UserEvent(UserEvent::Js(js)) => {
-                let _ = webview.evaluate_script(&js);
+                let _ = webview.as_ref().map(|w| w.evaluate_script(&js));
             }
             _ => {}
         }
