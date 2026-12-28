@@ -2,6 +2,12 @@
 
 Самые новые изменения — вверху. Файлы каждого выпуска: [GitHub](https://github.com/xARSx/likdom-hub/releases) · [GitVerse](https://gitverse.ru/Galadriel/likdom-hub/releases).
 
+## v0.5.19 — запуск на чистой Windows
+
+- **Пульт открывается на компьютере без библиотеки Visual C++.** Раньше на свежей Windows вместо окна появлялось сообщение, что не найден `VCRUNTIME140.dll`. Теперь всё нужное лежит внутри одного файла, доустанавливать ничего не надо.
+
+**English.** Control Panel now starts on a fresh Windows without the Visual C++ Redistributable. It used to stop with a “VCRUNTIME140.dll was not found” message; the runtime is now built into the single `.exe`.
+
 ## v0.5.18 — справка для ИИ-агентов
 
 - **Двуязычная справка в настройках**: автор и владелец проекта likdom, официальные источники, безопасная работа через интерфейс Windows и ручные шаги при отсутствии публичного API.

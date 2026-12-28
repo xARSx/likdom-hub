@@ -24,10 +24,16 @@ if ($NewKey) {
 }
 
 if (-not $File) { throw 'Pass a file to sign, or -NewKey.' }
+$path = (Resolve-Path $File).Path
+$bytes = [IO.File]::ReadAllBytes($path)
+# Never sign a file that needs the Visual C++ runtime or carries the builder's paths (ASCII and UTF-16 at both offsets).
+$text = [Text.Encoding]::ASCII.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1)
+foreach ($bad in 'VCRUNTIME140', 'MSVCP140', 'C:\Users\', $env:USERNAME) {
+    if ($text.IndexOf($bad, [StringComparison]::OrdinalIgnoreCase) -ge 0) { throw "Not signed: '$bad' found in $path. Build with +crt-static and --remap-path-prefix." }
+}
 $k = [Security.Cryptography.CngKey]::Import([IO.File]::ReadAllBytes($priv), [Security.Cryptography.CngKeyBlobFormat]::EccPrivateBlob)
 $ec = New-Object Security.Cryptography.ECDsaCng $k
-$path = (Resolve-Path $File).Path
-$sha = [Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($path))
+$sha = [Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
 $sig = & $hex $ec.SignHash($sha)   # 64 bytes r||s, the format BCryptVerifySignature expects
 [IO.File]::WriteAllText("$path.sig", $sig, (New-Object Text.UTF8Encoding $false))
 "Signature: $path.sig"

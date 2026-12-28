@@ -13,7 +13,7 @@
 
 ## Сборка
 
-Нужны [Rust](https://rustup.rs/) (`x86_64-pc-windows-msvc`) и Visual Studio Build Tools (C++).
+Нужны [Rust](https://rustup.rs/) (`x86_64-pc-windows-msvc`) и Visual Studio Build Tools (C++). Библиотека Visual C++ вшивается в `.exe` настройкой в `.cargo/config.toml`; если задаёте свою `RUSTFLAGS`, добавьте в неё `-C target-feature=+crt-static`.
 
 ```powershell
 # GitHub

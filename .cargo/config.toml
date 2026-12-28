@@ -1,0 +1,4 @@
+# Библиотека Visual C++ внутри .exe: без неё Пульт не запускается на чистой Windows.
+# Переменная RUSTFLAGS отменяет эти флаги, тогда их надо повторить в ней.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

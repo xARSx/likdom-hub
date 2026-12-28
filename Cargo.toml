@@ -1,6 +1,6 @@
 [package]
 name = "likdom-hub"
-version = "0.5.18"
+version = "0.5.19"
 edition = "2021"
 description = "Пульт Likdom — локальный лаунчер программ (Rust + tao/wry)"
 license = "MIT"
